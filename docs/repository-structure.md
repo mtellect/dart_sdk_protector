@@ -18,6 +18,7 @@ dart_sdk_protector/
 │   ├── versioning.md
 │   ├── ci.md
 │   ├── protection.md
+│   ├── kernel-ast-transformer.md
 │   ├── feasibility.md
 │   ├── stock-build-integration.md
 │   ├── aot-independent-libraries.md

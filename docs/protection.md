@@ -88,7 +88,7 @@ Current limits:
 - string literals remain inspectable;
 - only names unique to the vendor package are renamed;
 - public API names cannot be renamed;
-- a full kernel transformer is still future work.
+- a full kernel transformer is still future work; see [kernel-ast-transformer.md](./kernel-ast-transformer.md).
 
 The fixture verifies that `SecretLogic`, `heavyAlgorithm`, and `obfuscatedHash`
 are renamed while `MySDK` and `processData` remain, and the consumer AOT pipeline

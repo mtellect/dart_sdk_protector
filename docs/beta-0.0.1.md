@@ -26,7 +26,7 @@ Patch details: [stock-build-integration.md](./stock-build-integration.md).
 - [x] Symbol map at `.dart_tool/dart_sdk_protector/symbol_map.json`.
 - [x] Fixture verifies renamed internal names and successful consumer AOT.
 - [x] Automated regression test.
-- [ ] Full kernel AST transformer.
+- [ ] Full kernel AST transformer. Plan: [kernel-ast-transformer.md](./kernel-ast-transformer.md).
 - [ ] String-literal protection.
 
 Details and limits: [protection.md](./protection.md).
