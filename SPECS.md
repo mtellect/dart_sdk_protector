@@ -729,6 +729,20 @@ Phase 0 must answer:
 - What happens in debug/hot-reload mode?
 - Can internal library imports be rejected without breaking valid builds?
 
+### 10.4 Toolchain and Environment Discovery
+
+The toolchain and generated build shims must never assume fixed installation paths (such as FVM paths, Homebrew, asdf, or hardcoded user home directories). All components must resolve paths dynamically:
+
+1. **Flutter Engine and Tools:**
+   - Detect `FLUTTER_ROOT` from `Platform.environment['FLUTTER_ROOT']`.
+   - Inspect `--sdk-root` passed to the compiler to locate the engine artifact cache (`bin/cache/artifacts/engine/<host_platform>/`).
+   - Traverse up from `Platform.resolvedExecutable` (`bin/cache/dart-sdk/bin/dart`).
+   - Fall back to PATH discovery (`which flutter` / `where flutter`).
+2. **Protected Package Resolution:**
+   - Parse `--packages` argument (`.dart_tool/package_config.json`).
+   - Dynamically resolve the `rootUri` for each protected package dependency.
+   - Locate `metadata/sdk_manifest.json` and `kernel/<target>/<name>.dill` relative to the package root, ensuring compatibility across local path dependencies, Git dependencies, and hosted pub caches.
+
 ---
 
 ## 11. Security Model

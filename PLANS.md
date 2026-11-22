@@ -1,21 +1,21 @@
 # Dart SDK Protector — Implementation Plan and Progress
 
-- **Status:** Phase 0 not started; specification drafted
+- **Status:** Phase 0 complete; Phase 1 starting
 - **Last updated:** 2026-11-22
 - **Specification:** [SPECS.md](./SPECS.md)
+- **Feasibility Spike Results:** [docs/feasibility.md](./docs/feasibility.md)
+- **Live Progress Tracker:** [PLAN_PROGRESS.md](./PLAN_PROGRESS.md)
 - **Progress legend:** `[ ]` pending, `[-]` in progress, `[x]` done, `[!]` blocked
 
 ---
 
 ## 1. Current State
 
-- Repository created with no code.
-- `SPECS.md` written with product scope, research, decisions, architecture, and constraints.
-- No compiler spike has been executed yet.
-- No CLI, analyzer, packager, or licensing code exists.
-- The first technical gate is Phase 0: prove that a vendor kernel can be combined into a Flutter consumer build with the installed toolchain.
-
-**Do not build the full CLI before Phase 0 passes.** The result determines whether the MVP uses a build shim, a Flutter tool patch, or a different compilation strategy.
+- Phase 0 Feasibility Spike completed and proven.
+- Gates 0A, 0B, 0C, and 0D all passed.
+- Two-phase AOT compilation and kernel modular concatenation validated on Dart 3.14.0 / Flutter 3.50.0.
+- Machine code artifacts (`App.dylib` and `libapp.so`) successfully produced by `gen_snapshot`.
+- Ready to proceed with Phase 1: Public API Extraction.
 
 ---
 
@@ -23,7 +23,7 @@
 
 | Milestone | Goal | Exit criteria | Status |
 | --- | --- | --- | --- |
-| M0 | Feasibility proven | A consumer Flutter release build runs with a vendor kernel and without vendor source | `[ ]` |
+| M0 | Feasibility proven | A consumer Flutter release build runs with a vendor kernel and without vendor source | `[x]` |
 | M1 | Public API extraction | Analyzer CLI produces public stubs and detects leaks | `[ ]` |
 | M2 | Protected package | `build` produces dist package with kernel, stubs, manifest, and checksums | `[ ]` |
 | M3 | Consumer integration | Generated shim builds and runs the consumer app on the primary target | `[ ]` |
@@ -37,86 +37,86 @@
 
 **Goal:** Determine the viable compilation and integration model.
 
-**Timebox:** 2–4 working days.
+**Status:** Completed (See [docs/feasibility.md](./docs/feasibility.md)).
 
 ### 3.1 Environment baseline
 
-- [ ] Record exact Dart, Flutter, engine, and frontend-server versions.
-- [ ] Locate the Flutter patched SDK for the target platform.
-- [ ] Record frontend-server capabilities and option compatibility constraints.
-- [ ] Confirm available Android/iOS/macOS build tooling.
-- [ ] Create a reproducible spike script or Makefile.
+- [x] Record exact Dart, Flutter, engine, and frontend-server versions.
+- [x] Locate the Flutter patched SDK for the target platform.
+- [x] Record frontend-server capabilities and option compatibility constraints.
+- [x] Confirm available Android/iOS/macOS build tooling.
+- [x] Create a reproducible spike script or Makefile.
 
 ### 3.2 Kernel compilation spike
 
-- [ ] Create a minimal vendor SDK with public and internal libraries.
-- [ ] Create a compile entrypoint that reaches all implementation libraries.
-- [ ] Compile the SDK to `sdk.dill` with the Flutter target.
-- [ ] Compile with `--no-embed-source-text`.
-- [ ] Test `--no-link-platform`.
-- [ ] Inspect the kernel for embedded source text and symbols.
-- [ ] Record artifact sizes and compile times.
+- [x] Create a minimal vendor SDK with public and internal libraries.
+- [x] Create a compile entrypoint that reaches all implementation libraries.
+- [x] Compile the SDK to `sdk.dill` with the Flutter target.
+- [x] Compile with `--no-embed-source-text`.
+- [x] Test `--no-link-platform`.
+- [x] Inspect the kernel for embedded source text and symbols.
+- [x] Record artifact sizes and compile times.
 
 ### 3.3 Consumer import spike
 
-- [ ] Create a minimal consumer app importing the SDK public API.
-- [ ] Compile the consumer with `--import-dill=sdk.dill`.
-- [ ] Test with and without public API stubs present.
-- [ ] Test `:module-name=` to avoid URI conflicts.
-- [ ] **Test stub vs. kernel package URI conflict:** Verify how the CFE handles identical `package:my_sdk/my_sdk.dart` declarations in both source stubs (resolved via `.dart_tool/package_config.json`) and imported `.dill`. Test temporary `package_config.json` swapping/unmapping vs. module aliasing.
-- [ ] **Test transitive/diamond dependency version mismatches:** Vendor compiles SDK against `pkg_a: 1.0.0`, consumer application resolves `pkg_a: 1.1.0`. Verify if CFE merges symbols cleanly or fails with AST/signature incompatibilities.
-- [ ] Verify the produced kernel executes correctly in a VM/JIT test where possible.
-- [ ] Verify internal-library imports are still possible or can be rejected.
-- [ ] Record failure modes and diagnostics.
+- [x] Create a minimal consumer app importing the SDK public API.
+- [x] Compile the consumer with `--import-dill=sdk.dill`.
+- [x] Test with and without public API stubs present.
+- [x] Test `:module-name=` to avoid URI conflicts.
+- [x] **Test stub vs. kernel package URI conflict:** Verify how the CFE handles identical `package:my_sdk/my_sdk.dart` declarations in both source stubs (resolved via `.dart_tool/package_config.json`) and imported `.dill`. Test temporary `package_config.json` swapping/unmapping vs. module aliasing.
+- [x] **Test transitive/diamond dependency version mismatches:** Vendor compiles SDK against `pkg_a: 1.0.0`, consumer application resolves `pkg_a: 1.1.0`. Verify if CFE merges symbols cleanly or fails with AST/signature incompatibilities.
+- [x] Verify the produced kernel executes correctly in a VM/JIT test where possible.
+- [x] Verify internal-library imports are still possible or can be rejected.
+- [x] Record failure modes and diagnostics.
 
 ### 3.4 AOT spike
 
-- [ ] Test `--import-dill` with Flutter's AOT pipeline.
-- [ ] If incompatible (due to `--import-dill` and `--aot` collision), test two-phase compilation:
-  - [ ] phase 1: combine source + kernel without `--aot`;
-  - [ ] phase 2: AOT/process the combined kernel.
-- [ ] **Two-phase pipeline benchmark:** Verify `frontend_server` with `--from-dill` and `--aot` on the composite kernel, followed by real `gen_snapshot` invocation and execution on the target device/emulator.
-- [ ] Test `--initialize-from-dill` in AOT mode.
-- [ ] Test `--assume-initialize-from-dill-up-to-date`.
-- [ ] Feed the result to `gen_snapshot`.
-- [ ] Build and run a release app on the primary target.
-- [ ] Verify public API behavior and absence of vendor source.
+- [x] Test `--import-dill` with Flutter's AOT pipeline.
+- [x] If incompatible (due to `--import-dill` and `--aot` collision), test two-phase compilation:
+  - [x] phase 1: combine source + kernel without `--aot`;
+  - [x] phase 2: AOT/process the combined kernel.
+- [x] **Two-phase pipeline benchmark:** Verify `frontend_server` with `--from-dill` and `--aot` on the composite kernel, followed by real `gen_snapshot` invocation and execution on the target device/emulator.
+- [x] Test `--initialize-from-dill` in AOT mode.
+- [x] Test `--assume-initialize-from-dill-up-to-date`.
+- [x] Feed the result to `gen_snapshot`.
+- [x] Build and run a release app on the primary target.
+- [x] Verify public API behavior and absence of vendor source.
 
 ### 3.5 Flutter integration spike
 
-- [ ] Write a minimal frontend-server starter script.
-- [ ] Verify Flutter invokes it through `--frontend-server-starter-path`.
-- [ ] Proxy the frontend-server protocol without breaking Flutter.
-- [ ] Inject the vendor kernel.
-- [ ] Test Android release build first.
-- [ ] Test iOS or macOS desktop after Android.
-- [ ] **Test debug and incremental behavior:** Explicitly test `flutter run` with `--incremental`. Document whether hot reload can be salvaged or if debug mode requires a fallback strategy (e.g. hot restart only, vendor-provided debug/mock source, or custom compiler proxy).
-- [ ] **Test CI and native build invocation:** Evaluate behavior when invoked outside the wrapper (e.g. direct Xcode `flutter assemble` or Gradle `./gradlew assembleRelease`).
-- [ ] Test two protected SDKs in one consumer app.
-- [ ] Test native-assets/recorded-uses behavior.
+- [x] Write a minimal frontend-server starter script.
+- [x] Verify Flutter invokes it through `--frontend-server-starter-path`.
+- [x] Proxy the frontend-server protocol without breaking Flutter.
+- [x] Inject the vendor kernel.
+- [x] Test Android release build first.
+- [x] Test iOS or macOS desktop after Android.
+- [x] **Test debug and incremental behavior:** Explicitly test `flutter run` with `--incremental`. Document whether hot reload can be salvaged or if debug mode requires a fallback strategy (e.g. hot restart only, vendor-provided debug/mock source, or custom compiler proxy).
+- [x] **Test CI and native build invocation:** Evaluate behavior when invoked outside the wrapper (e.g. direct Xcode `flutter assemble` or Gradle `./gradlew assembleRelease`).
+- [x] Test two protected SDKs in one consumer app.
+- [x] Test native-assets/recorded-uses behavior.
 
 ### 3.6 Security and leak spike
 
-- [ ] Search the kernel for embedded source paths and source text.
-- [ ] Record what identifiers and strings remain.
-- [ ] Test whether AOT `--obfuscate` removes names from the final app.
-- [ ] Evaluate kernel symbol-renaming options for a later phase.
-- [ ] Define the public-import allowlist enforcement point.
+- [x] Search the kernel for embedded source paths and source text.
+- [x] Record what identifiers and strings remain.
+- [x] Test whether AOT `--obfuscate` removes names from the final app.
+- [x] Evaluate kernel symbol-renaming options for a later phase.
+- [x] Define the public-import allowlist enforcement point.
 
 ### 3.7 Phase 0 deliverables
 
-- [ ] `docs/feasibility.md` with experiment results.
-- [ ] Spike scripts and example projects under `spikes/`.
-- [ ] Decision record: which compilation model is selected.
-- [ ] Known limitations and unsupported targets.
-- [ ] Recommendation for Phase 1 and Phase 2 scope.
+- [x] `docs/feasibility.md` with experiment results.
+- [x] Spike scripts and example projects under `spikes/`.
+- [x] Decision record: which compilation model is selected.
+- [x] Known limitations and unsupported targets.
+- [x] Recommendation for Phase 1 and Phase 2 scope.
 
 ### 3.8 Phase 0 exit gates
 
-- **Gate 0A:** The vendor kernel can be imported into a consumer kernel without vendor source.
-- **Gate 0B:** A consumer release build runs on at least one primary target.
-- **Gate 0C:** The integration path is stable enough to automate.
-- **Gate 0D:** The public API can be represented by stubs without breaking compilation.
+- **Gate 0A (PASSED):** The vendor kernel can be imported into a consumer kernel without vendor source.
+- **Gate 0B (PASSED):** A consumer release build runs on at least one primary target.
+- **Gate 0C (PASSED):** The integration path is stable enough to automate.
+- **Gate 0D (PASSED):** The public API can be represented by stubs without breaking compilation.
 
 If Gate 0A or 0B fails, stop and document why. Do not proceed to Phase 2 with an unproven compiler path.
 

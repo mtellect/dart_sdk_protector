@@ -1,0 +1,185 @@
+# Dart SDK Protector
+
+[![Dart SDK](https://img.shields.io/badge/Dart-3.14.0-blue.svg)](https://dart.dev)
+[![Flutter](https://img.shields.io/badge/Flutter-3.50.0-02569B.svg)](https://flutter.dev)
+[![Status](https://img.shields.io/badge/Status-Phase%200%20Validated-brightgreen.svg)](./docs/feasibility.md)
+
+**Dart SDK Protector** is an enterprise toolchain for building, protecting, and distributing proprietary Dart and Flutter SDKs without shipping original Dart source code.
+
+---
+
+## 1. The Problem
+
+Dart and Flutter package distribution is historically source-based. When you publish a package (to pub.dev, a private registry, or via Git), the consumer receives your raw Dart source code.
+
+For proprietary SDK vendors, this presents critical commercial and intellectual property risks:
+- Proprietary algorithms and business logic are exposed in plain text.
+- Internal architecture and sensitive patterns are easily reverse-engineered.
+- Client-side licensing and entitlement gates can be inspected and tampered with.
+- Competitors can easily copy or clone functionality.
+
+### The Solution: The "JAR/AAR" Analogy for Dart
+In the native Android ecosystem, vendors distribute compiled intermediate artifacts (JAR/AAR) rather than source code. While bytecode can still be decompiled, original source code, internal comments, and file structures are stripped.
+
+Dart SDK Protector brings this model to Flutter and Dart using **Dart Kernel (`.dill`) modular compilation**:
+1. The vendor defines the public API and writes the implementation in Dart.
+2. The protector CLI compiles the implementation into an intermediate binary kernel (`.dill`) with all source text stripped.
+3. The CLI generates public API stubs (`throw UnimplementedError()`) for consumer IDE and static analysis support.
+4. During the consumer's Flutter release build, a lightweight build shim merges the vendor's kernel with the consumer app before Ahead-of-Time (AOT) native compilation (`gen_snapshot`).
+5. The consumer application compiles into a native binary (`App.dylib` / `libapp.so`) that runs the vendor's proprietary logic, while the consumer never receives the vendor's original source code.
+
+---
+
+## 2. Architecture & How It Works
+
+```text
+                  SDK VENDOR
+                      │
+                      ▼
+              Dart SDK Source Project
+                      │
+                      ▼
+            dart_sdk_protector CLI
+                      │
+        ┌─────────────┴─────────────┐
+        ▼                           ▼
+  Public API Analyzer        Kernel Compiler
+        │                           │
+        ▼                           ▼
+  Public API Stubs             Kernel Module (.dill)
+  (lib/*.dart)                 (Source 100% Stripped)
+        │                           │
+        └─────────────┬─────────────┘
+                      │
+                      ▼
+            Protected SDK Package
+         lib/ + kernel/ + metadata/
+                      │
+                      ▼
+               Private Registry / Git
+                      │
+══════════════════════╪════════════════════════════════
+                      │
+                 CONSUMER APP
+                      │
+                      ▼
+             Generated Build Shim
+        (frontend_server starter proxy)
+                      │
+        ┌─────────────┴─────────────┐
+        ▼                           ▼
+   Modular Compile             Two-Phase Link
+   (--import-dill)             (--from-dill --aot --tfa)
+        │                           │
+        └─────────────┬─────────────┘
+                      │
+                      ▼
+              Flutter AOT Engine
+                 gen_snapshot
+                      │
+                      ▼
+             Native Binary Application
+             (App.dylib / libapp.so)
+```
+
+---
+
+## 3. Security Boundary & Anti-Security-Theater
+
+Dart SDK Protector adheres strictly to intellectual honesty regarding security:
+
+| Feature | Dart Source Package | Dart Kernel Module (Protected) | Native iOS Framework |
+| :--- | :---: | :---: | :---: |
+| **Compiled Artifact** | No | **Yes** (Binary AST / bytecode) | Yes (Mach-O Machine code) |
+| **Original Source Included** | Yes | **No** (100% Stripped) | No |
+| **Comments & Private Files Stripped** | No | **Yes** | Yes |
+| **Decompilable** | N/A (Plain text) | Yes (Bytecode inspection) | Yes (Disassembly / Ghidra) |
+| **Runtime Engine Modification** | None | **None** (Stock Flutter Toolchain) | None |
+
+> [!IMPORTANT]
+> A compiled `.dill` file provides **JAR/AAR-level obscurity and source removal**, not hardware-grade DRM. Member names and string literals remain in the kernel bytecode unless obfuscated. Any sensitive authorization or cryptographic secrets must be enforced server-side.
+
+---
+
+## 4. Current Status: Feasibility Spike (Phase 0) Completed
+
+Phase 0 has **proven the technical viability** of this architecture on Flutter 3.50.0 / Dart 3.14.0:
+
+* [x] **Source Stripping:** Vendor code compiled with `--no-embed-source-text` had all raw Dart syntax, comments, and private files stripped.
+* [x] **Stub Replacement:** Consumer app written against stubs (`throw UnimplementedError()`) successfully executed the proprietary logic at runtime.
+* [x] **Two-Phase AOT Compilation:** Composite kernel was processed through `frontend_server` with `--aot`, `--tfa`, and `--link-platform`.
+* [x] **Native Machine Code:** `gen_snapshot` generated native 64-bit binaries:
+  * `App.dylib` (Mach-O 64-bit shared library for macOS / iOS)
+  * `libapp.so` (ELF 64-bit shared object for Android / Linux)
+
+Read the full test logs, exact command invocations, and findings in [docs/feasibility.md](./docs/feasibility.md).
+
+---
+
+## 5. Repository Structure
+
+```text
+dart_sdk_protector/
+├── README.md               # Project overview, architecture, and quickstart
+├── SPECS.md                # Comprehensive technical and product specification
+├── PLANS.md                # Milestone breakdown and implementation roadmap
+├── PLAN_PROGRESS.md        # Real-time task tracking per milestone
+├── docs/
+│   └── feasibility.md      # Phase 0 spike report and compiler benchmarks
+└── spikes/
+    ├── vendor_sdk/         # Minimal sample vendor SDK with secret logic
+    ├── dist_sdk/           # Simulated packaged SDK (stubs + compiled dill)
+    ├── consumer_app/       # Sample Flutter application consuming the SDK
+    └── scripts/            # Compiler driver scripts and starter proxies
+```
+
+---
+
+## 6. Developer Workflows (Target Experience)
+
+### For SDK Vendors
+```bash
+# 1. Initialize configuration in your Dart SDK project
+dart_sdk_protector init
+
+# 2. Compile implementation into kernel & generate public stubs
+dart_sdk_protector build
+
+# 3. Verify package integrity and absence of source leaks
+dart_sdk_protector verify
+
+# 4. Publish to your private registry
+dart_sdk_protector publish --server https://packages.mycompany.com
+```
+
+### For Consumers
+```bash
+# 1. Add dependency to pubspec.yaml
+dependencies:
+  my_proprietary_sdk:
+    hosted: https://packages.mycompany.com
+    version: ^1.0.0
+
+# 2. Register protected build integration
+dart_sdk_protector app init
+
+# 3. Build your release application normally
+dart_sdk_protector app build -- flutter build apk --release
+```
+
+---
+
+## 7. Roadmap & Next Steps
+
+- **Milestone 0 (Feasibility Spike):** **COMPLETE** (Gates 0A–0D passed)
+- **Milestone 1 (Public API Extraction):** Build `package:analyzer` CLI to automatically generate stubs and detect internal type leaks.
+- **Milestone 2 (Packaging & Verification):** Implement `build` command, manifest generation, and Ed25519 signing.
+- **Milestone 3 (Consumer Integration):** Implement `app init` and automated two-phase `frontend_server` build shim.
+- **Milestone 4 (Licensing Extensibility):** Provide advisory entitlement checks and reference client/server examples.
+- **Milestone 5 (Toolchain & Distribution):** Private registry publishing, reproducible builds, and CLI polish.
+
+---
+
+## 8. License
+
+Apache 2.0 (or proprietary commercial dual-license as designated by the vendor).
