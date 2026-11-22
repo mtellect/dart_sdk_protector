@@ -108,9 +108,11 @@ Dart SDK Protector adheres strictly to intellectual honesty regarding security:
 The toolchain is implemented and verified:
 
 - `dart analyze`: clean
-- `dart test`: 57 core tests passing
+- `dart test`: 59 core tests passing
 - licensing example: 3 tests passing
 - protected AOT kernel and `gen_snapshot` proof completed
+
+V1.0 productization is in progress: [docs/v1.0.md](./docs/v1.0.md).
 
 Current status and progress: [PLAN_PROGRESS.md](./PLAN_PROGRESS.md). Implementation plan: [PLANS.md](./PLANS.md). Next steps: [docs/roadmap.md](./docs/roadmap.md).
 
@@ -154,6 +156,7 @@ The written guides live in [`docs/`](./docs). Runnable examples live under [`exa
 | [Examples](./examples/README.md) | Vendor, consumer, server-side, and licensing examples |
 | [Project status](./PLAN_PROGRESS.md) | Current status and progress log |
 | [Implementation plan](./PLANS.md) | Milestones, architecture, and phases |
+| [V1.0 milestone](./docs/v1.0.md) | Upstream, symbol hardening, and vendor distribution |
 | [Roadmap](./docs/roadmap.md) | Completed milestones and next steps |
 | [Repository structure](./docs/repository-structure.md) | Source, docs, examples, and test fixture layout |
 | [Specification](./SPECS.md) | Product and technical specification |

@@ -12,7 +12,7 @@ The toolchain implements the following completed milestones:
 - publishing, preflight, JSON/CI output, reproducibility, and documentation;
 - research/prototype for stock Flutter build integration and independent AOT libraries.
 
-See [PLAN_PROGRESS.md](../PLAN_PROGRESS.md) for phase-level status and [PLANS.md](../PLANS.md) for the detailed implementation plan.
+See [PLAN_PROGRESS.md](../PLAN_PROGRESS.md) for phase-level status, [PLANS.md](../PLANS.md) for the detailed implementation plan, and [v1.0.md](./v1.0.md) for the current productization milestone.
 
 ## Next steps
 
@@ -22,8 +22,8 @@ See [PLAN_PROGRESS.md](../PLAN_PROGRESS.md) for phase-level status and [PLANS.md
    - Fallback: maintain a small Flutter tool fork.
 
 2. **Kernel hardening**
-   - Optional private-symbol renaming transformer.
-   - String-literal protection investigation.
+   - Experimental private-symbol renaming is implemented for unique internal names.
+   - Full kernel AST transformer and string-literal protection remain future work.
    - Continued source-leak and integrity checks.
 
 3. **Developer experience**

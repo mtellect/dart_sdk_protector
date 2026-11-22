@@ -29,7 +29,10 @@ A signed build:
 
 ```bash
 dart_sdk_protector keygen --output keys
-dart_sdk_protector build --signing-key keys/signing.key --signing-key-id vendor-key-1
+dart_sdk_protector build \
+  --signing-key keys/signing.key \
+  --signing-key-id vendor-key-1 \
+  --rename-symbols
 dart_sdk_protector verify --package dist --public-key keys/signing.pub \
   --require-signature --strict
 ```

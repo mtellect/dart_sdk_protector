@@ -45,6 +45,14 @@ git -C "$FLUTTER_ROOT" apply \
   tool/patches/flutter-3.50-protected-sdk-build.patch
 ```
 
+Or use the helper:
+
+```bash
+./tool/apply_flutter_patch.sh check
+./tool/apply_flutter_patch.sh apply
+./tool/apply_flutter_patch.sh revert
+```
+
 Then:
 
 ```bash

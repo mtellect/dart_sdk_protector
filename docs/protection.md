@@ -55,21 +55,47 @@ Consumers therefore must not treat the kernel as unreadable. The security bounda
 
 ---
 
-## 3. Symbol Renaming Investigation
+## 3. Symbol Renaming
 
-The installed frontend server does not expose a general-purpose kernel symbol-renaming flag.
+The vendor build supports optional, experimental kernel symbol renaming:
 
-- `gen_snapshot --obfuscate` renames identifiers when producing the final AOT application.
-- That obfuscation happens in the consumer's release build, after the vendor kernel is linked.
-- `--save-obfuscation-map` is a `gen_snapshot` option and is not a vendor-side kernel-protection step.
-- The vendor build currently disables debug symbol emission, but it does not rename public or private kernel symbols.
+```yaml
+protection:
+  rename_internal_symbols: true
+```
 
-Adding kernel-level renaming would require either:
+or:
 
-1. a post-processing kernel transformer that rewrites private/internal symbols while preserving public API names; or
-2. a Dart compiler/frontend-server feature.
+```bash
+dart_sdk_protector build --rename-symbols
+```
 
-This remains future hardening work. Public API names cannot be renamed because consumer source and stubs reference them.
+What it does:
+
+- selects internal/private declarations that are safe to rename;
+- keeps every public API name used by the stubs;
+- skips names that appear in dependency sources, directives, string literals, or other declarations;
+- replaces selected names with same-length generated identifiers;
+- writes a map to `.dart_tool/dart_sdk_protector/symbol_map.json`.
+
+This is best-effort, not a full kernel AST transformer. It cannot safely rename a
+name that is also used by a dependency, because the byte-level replacement would
+affect dependency symbols too. String literals remain untouched.
+
+Current limits:
+
+- not encryption;
+- string literals remain inspectable;
+- only names unique to the vendor package are renamed;
+- public API names cannot be renamed;
+- a full kernel transformer is still future work.
+
+The fixture verifies that `SecretLogic`, `heavyAlgorithm`, and `obfuscatedHash`
+are renamed while `MySDK` and `processData` remain, and the consumer AOT pipeline
+still succeeds.
+
+`gen_snapshot --obfuscate` remains a separate consumer-release step for the final
+AOT application.
 
 ---
 

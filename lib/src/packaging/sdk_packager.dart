@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
@@ -10,6 +12,7 @@ import '../api/stub_generator.dart';
 import '../config/protector_config.dart';
 import '../kernel/kernel_compiler.dart';
 import '../kernel/toolchain_locator.dart';
+import '../protection/kernel_symbol_renamer.dart';
 import '../toolchain/toolchain_compatibility.dart';
 import 'checksums.dart';
 import 'manifest.dart';
@@ -21,6 +24,7 @@ class PackageBuildResult {
   final ChecksumRecord checksums;
   final CompileResult compileResult;
   final bool signed;
+  final Map<String, String> symbolRenames;
 
   PackageBuildResult({
     required this.distDirectory,
@@ -28,6 +32,7 @@ class PackageBuildResult {
     required this.checksums,
     required this.compileResult,
     required this.signed,
+    required this.symbolRenames,
   });
 }
 
@@ -142,7 +147,7 @@ class SdkPackager {
         projectRoot: projectRoot,
         toolchain: toolchain,
       );
-      final compileResult = await compiler.compile(
+      var compileResult = await compiler.compile(
         outputDillPath: compiledKernelFile.path,
         target: target,
       );
@@ -159,6 +164,39 @@ class SdkPackager {
         throw const FormatException(
           'SECURITY VIOLATION: the compiled kernel contains embedded vendor source text.',
         );
+      }
+
+      var symbolRenames = const <String, String>{};
+      if (config.protection.renameInternalSymbols) {
+        final renamer = KernelSymbolRenamer(
+          config: config,
+          projectRoot: projectRoot,
+          publicPackage: publicPackage,
+        );
+        final renameResult = await renamer.rename(compileResult.kernelFile);
+        if (renameResult.renamed) {
+          final bytes = renameResult.kernelFile.readAsBytesSync();
+          compileResult = CompileResult(
+            kernelFile: renameResult.kernelFile,
+            sha256Hash: sha256.convert(bytes).toString(),
+            byteSize: bytes.length,
+            compilerOutput: compileResult.compilerOutput,
+          );
+          symbolRenames = renameResult.mapping;
+
+          final mapFile = File(
+            p.join(
+              projectRoot,
+              '.dart_tool',
+              'dart_sdk_protector',
+              'symbol_map.json',
+            ),
+          );
+          mapFile.parent.createSync(recursive: true);
+          mapFile.writeAsStringSync(
+            const JsonEncoder.withIndent('  ').convert(symbolRenames),
+          );
+        }
       }
 
       // 4. Build the distribution pubspec and documentation.
@@ -247,6 +285,7 @@ class SdkPackager {
         checksums: checksums,
         compileResult: finalCompileResult,
         signed: signed,
+        symbolRenames: symbolRenames,
       );
     } catch (_) {
       if (stagingDir.existsSync()) {

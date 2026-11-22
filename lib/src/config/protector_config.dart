@@ -106,6 +106,7 @@ protection:
   strategy: kernel
   embed_source_text: false
   strip_debug_metadata: true
+  rename_internal_symbols: false
 
 compatibility:
   dart_sdk: ">=3.14.0 <4.0.0"
@@ -203,12 +204,14 @@ class ProtectionConfig {
   final bool embedSourceText;
   final bool stripDebugMetadata;
   final bool splitByTarget;
+  final bool renameInternalSymbols;
 
   ProtectionConfig({
     required this.strategy,
     required this.embedSourceText,
     required this.stripDebugMetadata,
     required this.splitByTarget,
+    this.renameInternalSymbols = false,
   });
 
   factory ProtectionConfig.fromYaml(YamlMap yaml) {
@@ -217,6 +220,24 @@ class ProtectionConfig {
       embedSourceText: yaml['embed_source_text'] as bool? ?? false,
       stripDebugMetadata: yaml['strip_debug_metadata'] as bool? ?? true,
       splitByTarget: yaml['split_by_target'] as bool? ?? true,
+      renameInternalSymbols: yaml['rename_internal_symbols'] as bool? ?? false,
+    );
+  }
+
+  ProtectionConfig copyWith({
+    String? strategy,
+    bool? embedSourceText,
+    bool? stripDebugMetadata,
+    bool? splitByTarget,
+    bool? renameInternalSymbols,
+  }) {
+    return ProtectionConfig(
+      strategy: strategy ?? this.strategy,
+      embedSourceText: embedSourceText ?? this.embedSourceText,
+      stripDebugMetadata: stripDebugMetadata ?? this.stripDebugMetadata,
+      splitByTarget: splitByTarget ?? this.splitByTarget,
+      renameInternalSymbols:
+          renameInternalSymbols ?? this.renameInternalSymbols,
     );
   }
 }

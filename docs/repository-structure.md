@@ -23,6 +23,7 @@ dart_sdk_protector/
 │   ├── aot-independent-libraries.md
 │   ├── web-strategy.md
 │   ├── pure-dart-strategy.md
+│   ├── v1.0.md
 │   ├── roadmap.md
 │   └── repository-structure.md
 ├── examples/
@@ -30,7 +31,8 @@ dart_sdk_protector/
 │   ├── basic_sdk/          # Protected SDK with public/private split
 │   ├── consumer_app/       # Flutter app consuming the protected SDK
 │   ├── server_side_sdk/    # Thin client with server-side business logic
-│   └── licensing/          # Reference license client/server example
+│   ├── licensing/          # Reference license client/server example
+│   └── vendor_ci/          # Vendor release workflow template
 ├── tool/
 │   └── patches/            # Proposed Flutter tool patch
 ├── lib/

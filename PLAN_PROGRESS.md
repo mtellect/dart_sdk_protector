@@ -19,7 +19,7 @@
 | **M3** | Consumer Integration | **DONE** | `app init` / `app build`, resolver, import guard, starter shim, Android/Gradle + Xcode/desktop wiring, AOT proof. 50 tests passing. |
 | **M4** | Licensing Extensibility | **DONE** | Dependency-free `LicenseGate`, signed-token client/server example, revocation, offline grace, docs. 52 core tests + 3 example tests passing. |
 | **M5** | Distribution, DX & Hardening | **DONE** | `publish`, JSON/CI output, private registry preflight, reproducibility, docs, and CI workflow. 56 core tests + 3 licensing tests. |
-| **M6** | Seamless Toolchain Research | **RESEARCH DONE** | Flutter tool patch proposal, `--stock-build`, AOT/web/pure-Dart decisions. 57 core tests + 3 licensing tests. |
+| **M6** | Seamless Toolchain Research | **RESEARCH DONE** | Flutter tool patch proposal, `--stock-build`, AOT/web/pure-Dart decisions. 59 core tests + 3 licensing tests. |
 
 ---
 
@@ -218,7 +218,21 @@
   - Updated roadmap.
 
 ### Phase 6 completion notes
-- Root suite: 57 tests passing. Licensing example: 3 tests passing.
+- Root suite: 59 tests passing. Licensing example: 3 tests passing.
 - The Flutter patch is a proposal; it was not applied to the active system SDK.
 - True independently linkable AOT libraries remain a compiler/VM/engine research project.
 - Next step is upstreaming the Flutter tool option or maintaining a small fork.
+
+---
+
+### V1.0 — Upstream, Hardening, and Vendor Distribution
+- [x] Flutter tool patch proposal and `--stock-build`.
+- [x] Experimental kernel symbol renaming for unique internal names.
+- [x] Regression test verifying public names remain and internal names are renamed.
+- [x] Vendor CI/private-registry workflow template.
+- [ ] Upstream Flutter patch accepted.
+- [ ] Full kernel AST transformer and string-literal protection.
+- [ ] Exercise the vendor workflow against a real private registry.
+- [ ] Verify the patched stock build on all supported Flutter targets.
+
+See [docs/v1.0.md](./docs/v1.0.md).
