@@ -25,6 +25,10 @@ dart_sdk_protector/
 │   ├── roadmap.md
 │   └── repository-structure.md
 ├── examples/
+│   ├── README.md           # Example catalog and suggested order
+│   ├── basic_sdk/          # Protected SDK with public/private split
+│   ├── consumer_app/       # Flutter app consuming the protected SDK
+│   ├── server_side_sdk/    # Thin client with server-side business logic
 │   └── licensing/          # Reference license client/server example
 ├── tool/
 │   └── patches/            # Proposed Flutter tool patch
@@ -41,7 +45,7 @@ dart_sdk_protector/
 ## Directory roles
 
 - `docs/` contains all written guides, research reports, and decisions.
-- `examples/` contains runnable reference packages, currently the licensing client/server.
+- `examples/` contains runnable vendor, consumer, server-side, and licensing examples.
 - `spikes/` contains the feasibility artifacts, sample vendor SDK, packaged SDK, and consumer app.
 - `tool/` contains patch proposals and development helpers.
 - `lib/src/` contains the CLI, analyzer, kernel compiler, packager, consumer integration, and optional licensing contract.

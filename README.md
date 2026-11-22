@@ -122,6 +122,7 @@ The written guides live in [`docs/`](./docs), not under `examples/`. The only ex
 
 | Guide | Description |
 | --- | --- |
+| [Examples](./examples/README.md) | Vendor, consumer, server-side, and licensing examples |
 | [Project status](./PLAN_PROGRESS.md) | Current status and progress log |
 | [Implementation plan](./PLANS.md) | Milestones, architecture, and phases |
 | [Roadmap](./docs/roadmap.md) | Completed milestones and next steps |

@@ -1,0 +1,4 @@
+.dart_tool/
+build/
+.dart_sdk_protector/
+pubspec.lock

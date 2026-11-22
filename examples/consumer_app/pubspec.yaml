@@ -1,0 +1,16 @@
+name: example_consumer_app
+description: Example Flutter application consuming a protected SDK.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: '>=3.14.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  example_sdk:
+    path: ../basic_sdk/dist
+
+dev_dependencies:
+  flutter_lints: ^5.0.0

@@ -1,0 +1,13 @@
+name: example_sdk
+description: Example proprietary SDK with a public API and private implementation.
+version: 1.0.0
+
+environment:
+  sdk: '>=3.14.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  lints: ^5.0.0

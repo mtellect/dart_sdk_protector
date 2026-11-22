@@ -35,6 +35,32 @@ jobs:
           dart analyze
           dart test
 
+      - name: Basic SDK example
+        working-directory: examples/basic_sdk
+        run: |
+          flutter pub get
+          cd ../..
+          dart run bin/dart_sdk_protector.dart build --config examples/basic_sdk/protector.yaml
+          dart run bin/dart_sdk_protector.dart verify --package examples/basic_sdk/dist --strict
+
+      - name: Consumer example dry-run
+        run: |
+          cd examples/consumer_app
+          flutter pub get
+          cd ../..
+          dart run bin/dart_sdk_protector.dart app init --project examples/consumer_app
+          dart run bin/dart_sdk_protector.dart app build --project examples/consumer_app --dry-run -- macos --release
+
+      - name: Server-side SDK example
+        working-directory: examples/server_side_sdk
+        run: |
+          dart pub get
+          dart analyze
+          dart test
+          cd ../..
+          dart run bin/dart_sdk_protector.dart build --config examples/server_side_sdk/protector.yaml
+          dart run bin/dart_sdk_protector.dart verify --package examples/server_side_sdk/dist --strict
+
       - name: Build protected spike SDK
         run: |
           dart run bin/dart_sdk_protector.dart build \
