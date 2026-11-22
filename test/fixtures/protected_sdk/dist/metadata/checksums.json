@@ -1,0 +1,11 @@
+{
+  "algorithm": "sha256",
+  "files": {
+    "README.md": "d96a2837a3702e2db89e5b713c49b311da18e28868e099a1349826be696330b2",
+    "kernel/flutter/my_sdk.dill": "1b3ec677375c879b75403d7792972e95379e6dc115d6963fc5b2930b7a182e4f",
+    "lib/my_sdk.dart": "4fd177cccace0fc4d1e4258b542200b6bda530e806a0991bd3a3f8c2965f84d2",
+    "metadata/api.json": "c87df9f9316997ab0a56a54b0fd4f16fd2a2b6f2753a93dfafe15141565ed82f",
+    "metadata/sdk_manifest.json": "e507aeeb0a40fe84e8c7589ad0f362893cb5c5e2d2a8db95d8fc07b88ec128d9",
+    "pubspec.yaml": "2e6e9346abaa07c1b8a7251fdc1390da9c2d985f1bc4e3198821c01446d3b603"
+  }
+}

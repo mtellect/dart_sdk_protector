@@ -2,8 +2,8 @@ include: package:lints/recommended.yaml
 
 analyzer:
   exclude:
-    - spikes/**
     - examples/**
+    - test/fixtures/**
   errors:
     deprecated_member_use: ignore
     experimental_member_use: ignore

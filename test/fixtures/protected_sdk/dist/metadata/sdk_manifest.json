@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "name": "my_sdk",
+  "version": "1.0.0",
+  "description": "A proprietary vendor SDK for testing kernel protection",
+  "format": "dart-kernel-module",
+  "api_version": 1,
+  "targets": [
+    "flutter"
+  ],
+  "dart_sdk": ">=3.14.0 <4.0.0",
+  "flutter_sdk": ">=3.50.0",
+  "artifacts": [
+    {
+      "target": "flutter",
+      "type": "kernel",
+      "path": "kernel/flutter/my_sdk.dill",
+      "sha256": "1b3ec677375c879b75403d7792972e95379e6dc115d6963fc5b2930b7a182e4f",
+      "byte_size": 4910928,
+      "source_embedded": false
+    }
+  ],
+  "public_api": {
+    "path": "metadata/api.json",
+    "hash": "e04d3a1555d15d7ad93b388949280bf78027ff25b06db17bf181b06534a44403"
+  },
+  "dependencies": {
+    "flutter": {
+      "sdk": "flutter"
+    }
+  },
+  "licensing": {
+    "mode": "none",
+    "validation": "none"
+  },
+  "created_at": "2026-11-22T13:47:02.172274Z"
+}

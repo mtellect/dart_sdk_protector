@@ -18,8 +18,8 @@ jobs:
       - name: Root dependencies
         run: dart pub get
 
-      - name: Vendor spike dependencies
-        working-directory: spikes/vendor_sdk
+      - name: Protected SDK fixture dependencies
+        working-directory: test/fixtures/protected_sdk/vendor
         run: flutter pub get
 
       - name: Analyze
@@ -61,13 +61,13 @@ jobs:
           dart run bin/dart_sdk_protector.dart build --config examples/server_side_sdk/protector.yaml
           dart run bin/dart_sdk_protector.dart verify --package examples/server_side_sdk/dist --strict
 
-      - name: Build protected spike SDK
+      - name: Build protected SDK fixture
         run: |
           dart run bin/dart_sdk_protector.dart build \
-            -c spikes/vendor_sdk/protector.yaml \
-            -o "$PWD/spikes/ci_dist"
+            -c test/fixtures/protected_sdk/vendor/protector.yaml \
+            -o "$RUNNER_TEMP/protected_sdk_ci_dist"
 
-      - name: Verify protected spike SDK
+      - name: Verify protected SDK fixture
         run: |
           dart run bin/dart_sdk_protector.dart verify \
-            --package spikes/ci_dist --strict
+            --package "$RUNNER_TEMP/protected_sdk_ci_dist" --strict

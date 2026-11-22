@@ -1,5 +1,7 @@
 # Feasibility Spike Report (Phase 0)
 
+> Historical note: the standalone Phase 0 spike apps were consolidated after validation. The vendor and packaged projects are now under `test/fixtures/protected_sdk/`; the maintained consumer example is `examples/consumer_app/`. The original consumer spike and starter proxy were retired.
+
 - **Date:** 2026-11-22
 - **Status:** Complete / Approved (Gates 0A, 0B, 0C, 0D Passed)
 - **Environment:**
@@ -30,7 +32,7 @@ Phase 0 aimed to validate whether a proprietary Dart/Flutter SDK could have its 
 ## 2. Detailed Spike Experiments
 
 ### Spike 2.1: Vendor SDK Kernel Compilation
-- **Vendor Codebase:** `spikes/vendor_sdk/`
+- **Vendor Codebase:** `test/fixtures/protected_sdk/vendor/`
   - Public contract: `lib/my_sdk.dart`
   - Private implementation: `lib/src/secret_logic.dart` (contains secret salt: `PROPRIETARY_SALT_DO_NOT_LEAK_XYZ123`)
   - Synthetic entrypoint: `lib/entrypoint.dart`
@@ -51,11 +53,11 @@ Phase 0 aimed to validate whether a proprietary Dart/Flutter SDK could have its 
   - Inspection of `my_sdk.dill` showed `Contains raw source syntax: False`. String literals and identifiers remain in bytecode (matching JAR/AAR obscurity).
 
 ### Spike 2.2: Consumer Stub Import & Execution Baseline
-- **Distribution Package:** `spikes/dist_sdk/`
+- **Distribution Package:** `test/fixtures/protected_sdk/dist/`
   - `lib/my_sdk.dart`: Public API stubs where methods throw `UnimplementedError('Protected SDK stub: ...')`.
   - `kernel/my_sdk.dill`: The binary kernel artifact.
   - Private source code is omitted entirely.
-- **Consumer App:** `spikes/consumer_app/bin/verify_run.dart` imports `package:my_sdk/my_sdk.dart` and executes `sdk.computeSecretToken("client_request_payload")`.
+- **Consumer App:** the original standalone consumer spike was retired; `examples/consumer_app/` is the maintained equivalent. The historical baseline below used `verify_run.dart` importing `package:my_sdk/my_sdk.dart`.
 - **Baseline Run (Without Protector Injection):**
   ```text
   Unhandled exception:
@@ -130,7 +132,7 @@ Because `--import-dill` and `--aot` cannot be passed simultaneously to `frontend
   ```text
   <engine-dart> <starter-path> <normal-arguments>
   ```
-- We tested a starter proxy script (`spikes/scripts/test_starter.dart`) hooked into Flutter commands.
+- The original spike starter proxy was retired. The maintained starter source is `lib/src/consumer/frontend_server_starter_source.dart`, generated into `.dart_sdk_protector/frontend_server_starter.dart`.
 - We confirmed Flutter routes its compiler invocations through this starter script, logging arguments and intercepting the output dill generation.
 
 ---

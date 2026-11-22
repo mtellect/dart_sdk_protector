@@ -34,19 +34,17 @@ dart_sdk_protector/
 │   └── patches/            # Proposed Flutter tool patch
 ├── lib/
 │   └── src/                # CLI, API analyzer, kernel, packaging, consumer, licensing
-├── test/                   # Unit and integration tests
-└── spikes/
-    ├── vendor_sdk/         # Sample vendor SDK with secret logic
-    ├── dist_sdk/           # Packaged SDK (stubs + compiled kernel)
-    ├── consumer_app/       # Sample Flutter application consuming the SDK
-    └── scripts/            # Compiler driver scripts and starter proxies
+└── test/
+    ├── fixtures/
+    │   └── protected_sdk/  # Vendor and packaged SDK integration fixture
+    └── ...                 # Unit and integration tests
 ```
 
 ## Directory roles
 
 - `docs/` contains all written guides, research reports, and decisions.
 - `examples/` contains runnable vendor, consumer, server-side, and licensing examples.
-- `spikes/` contains the feasibility artifacts, sample vendor SDK, packaged SDK, and consumer app.
+- `test/fixtures/protected_sdk/` contains the internal vendor and packaged SDK integration fixture.
 - `tool/` contains patch proposals and development helpers.
 - `lib/src/` contains the CLI, analyzer, kernel compiler, packager, consumer integration, and optional licensing contract.
 - `test/` mirrors the library areas and includes end-to-end integration tests.

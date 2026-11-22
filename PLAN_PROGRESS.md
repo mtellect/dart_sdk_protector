@@ -190,7 +190,7 @@
   - Symbol/string hardening remains documented as deferred.
 - [x] **8.4 Documentation and examples:**
   - Quickstart, configuration, publishing, troubleshooting, versioning, CI docs.
-  - Vendor/consumer spikes and licensing example.
+  - Protected SDK fixture, vendor/consumer examples, and licensing example.
 - [x] **8.5 Automated CI:**
   - GitHub Actions workflow for analyze, tests, licensing example, protected build, and verify.
 

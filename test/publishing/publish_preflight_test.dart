@@ -7,10 +7,10 @@ import 'package:test/test.dart';
 void main() {
   group('PublishPreflight', () {
     final packageDir = Directory(
-      p.join(Directory.current.path, 'spikes', 'dist_sdk'),
+      p.join(Directory.current.path, 'test', 'fixtures', 'protected_sdk', 'dist'),
     );
     final vendorRoot = Directory(
-      p.join(Directory.current.path, 'spikes', 'vendor_sdk'),
+      p.join(Directory.current.path, 'test', 'fixtures', 'protected_sdk', 'vendor'),
     );
 
     test(
@@ -37,7 +37,7 @@ void main() {
     test('fails for a missing package directory', () async {
       final result = await PublishPreflight().check(
         packageDirectory: Directory(
-          p.join(Directory.current.path, 'spikes', 'missing-package'),
+          p.join(Directory.current.path, 'test', 'fixtures', 'protected_sdk', 'missing-package'),
         ),
       );
 

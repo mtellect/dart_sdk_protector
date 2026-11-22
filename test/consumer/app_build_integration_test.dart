@@ -9,7 +9,7 @@ void main() {
   group('app build integration', () {
     Directory? consumer;
     final sdkRoot = Directory(
-      p.join(Directory.current.path, 'spikes', 'dist_sdk'),
+      p.join(Directory.current.path, 'test', 'fixtures', 'protected_sdk', 'dist'),
     );
 
     setUp(() {

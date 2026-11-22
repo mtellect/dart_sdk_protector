@@ -3,7 +3,7 @@
 The repository workflow runs:
 
 - `dart pub get`
-- `flutter pub get` in `spikes/vendor_sdk`
+- `flutter pub get` in `test/fixtures/protected_sdk/vendor`
 - `dart analyze`
 - `dart test`
 - licensing example `dart pub get`, `dart analyze`, `dart test`

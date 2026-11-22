@@ -15,9 +15,24 @@ void main() {
         return;
       }
 
-      final configFile = File(p.join('spikes', 'vendor_sdk', 'protector.yaml'));
-      if (!configFile.existsSync()) {
-        markTestSkipped('Spike vendor SDK is not available.');
+      final configFile = File(
+        p.join('test', 'fixtures', 'protected_sdk', 'vendor', 'protector.yaml'),
+      );
+      final packageConfig = File(
+        p.join(
+          'test',
+          'fixtures',
+          'protected_sdk',
+          'vendor',
+          '.dart_tool',
+          'package_config.json',
+        ),
+      );
+      if (!configFile.existsSync() || !packageConfig.existsSync()) {
+        markTestSkipped(
+          'Protected SDK fixture is not prepared. Run '
+          '`flutter pub get` in test/fixtures/protected_sdk/vendor.',
+        );
         return;
       }
 

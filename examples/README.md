@@ -17,4 +17,4 @@ Runnable reference projects for the protected SDK workflow.
 4. Run `server_side_sdk` to see the recommended boundary for sensitive logic.
 5. Run the licensing example if the SDK needs entitlements.
 
-The `spikes/` directory contains internal feasibility fixtures, not user-facing examples.
+Internal integration fixtures live under `test/fixtures/protected_sdk/`, not in `examples/`.

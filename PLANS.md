@@ -106,7 +106,7 @@
 ### 3.7 Phase 0 deliverables
 
 - [x] `docs/feasibility.md` with experiment results.
-- [x] Spike scripts and example projects under `spikes/`.
+- [x] Feasibility fixture retained under `test/fixtures/protected_sdk/`; user-facing examples moved to `examples/`.
 - [x] Decision record: which compilation model is selected.
 - [x] Known limitations and unsupported targets.
 - [x] Recommendation for Phase 1 and Phase 2 scope.
@@ -553,15 +553,14 @@ dart_sdk_protector/
 ├── templates/
 │   ├── protector.yaml
 │   └── license_gate.dart
-├── spikes/
-│   ├── vendor_sdk/
-│   ├── consumer_app/
-│   └── scripts/
 ├── examples/
-│   ├── demo_sdk/
-│   ├── demo_consumer/
-│   └── demo_licensing/
+│   ├── basic_sdk/
+│   ├── consumer_app/
+│   ├── server_side_sdk/
+│   └── licensing/
 ├── test/
+│   ├── fixtures/
+│   │   └── protected_sdk/
 │   ├── api/
 │   ├── config/
 │   ├── kernel/

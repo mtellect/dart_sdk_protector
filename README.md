@@ -126,7 +126,7 @@ The written guides live in [`docs/`](./docs), not under `examples/`. The only ex
 | [Project status](./PLAN_PROGRESS.md) | Current status and progress log |
 | [Implementation plan](./PLANS.md) | Milestones, architecture, and phases |
 | [Roadmap](./docs/roadmap.md) | Completed milestones and next steps |
-| [Repository structure](./docs/repository-structure.md) | Source, docs, examples, and spikes layout |
+| [Repository structure](./docs/repository-structure.md) | Source, docs, examples, and test fixture layout |
 | [Specification](./SPECS.md) | Product and technical specification |
 | [Constraints](./CONSTRAINTS.md) | Security, toolchain, and operational boundaries |
 | [Quick start](./docs/quickstart.md) | Vendor and consumer setup commands |
