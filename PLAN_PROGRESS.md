@@ -1,6 +1,6 @@
 # Dart SDK Protector — Plan Progress
 
-- **Status:** Phase 0 Completed; Phase 1 In Progress
+- **Status:** Phase 0 & Phase 1 Completed; Phase 2 Next
 - **Last Updated:** 2026-11-22
 - **Master Specification:** [SPECS.md](./SPECS.md)
 - **Detailed Milestones & Architecture:** [PLANS.md](./PLANS.md)
@@ -14,7 +14,7 @@
 | Milestone | Title | Status | Notes / Progress |
 | :--- | :--- | :---: | :--- |
 | **M0** | Feasibility Spike | **DONE** | Gates 0A-0D passed. Source stripping, kernel concatenation, AOT TFA, and `gen_snapshot` validated. |
-| **M1** | Public API Extraction | **PENDING** | Analyzer CLI, stub generator, leak detection (`api.json`). |
+| **M1** | Public API Extraction | **DONE** | Analyzer CLI, stub generator, leak detection, `api.json` metadata, 11/11 tests passing. |
 | **M2** | Protected Package Packaging | **PENDING** | `build` command, dist layout, manifest & checksums. |
 | **M3** | Consumer Integration | **PENDING** | `app init` / `app build` and frontend server starter shim. |
 | **M4** | Distribution & Integrity | **PENDING** | Package verification, Ed25519 signing, and private registry support. |
@@ -26,52 +26,46 @@
 ## Detailed Progress by Phase
 
 ### Phase 0 — Feasibility Spike
-- [x] **3.1 Environment baseline:**
-  - Dart SDK 3.14.0 stable (`macos_arm64`) verified.
-  - Flutter 3.50.0 stable (Engine `371f77202a`) verified.
-  - Patched SDKs located at `common/flutter_patched_sdk` and `flutter_patched_sdk_product`.
-  - Build tools (`frontend_server_aot`, `gen_snapshot`, `dartaotruntime`) located.
-- [x] **3.2 Kernel compilation spike:**
-  - Minimal vendor SDK with secret proprietary logic and salt built in `spikes/vendor_sdk/`.
-  - Synthetic entrypoint (`package:my_sdk/entrypoint.dart`) implemented.
-  - Compiled to `my_sdk.dill` with `--no-embed-source-text` and `--no-link-platform`.
-  - Binary inspection confirmed 100% of Dart source syntax and comments were stripped.
-- [x] **3.3 Consumer import spike:**
-  - Consumer test application created in `spikes/consumer_app/`.
-  - Public stubs with `throw UnimplementedError()` packaged in `spikes/dist_sdk/`.
-  - Verified baseline throws `UnimplementedError` when kernel is absent.
-  - Compiled consumer with `--import-dill=my_sdk.dill`.
-  - Discovered and resolved package URI canonicalization requirement.
-  - Validated Dart Kernel component concatenation (`consumer.dill + my_sdk.dill`).
-  - Executed composite kernel on Dart VM: verified secret token and algorithm executed properly without vendor source.
-- [x] **3.4 AOT spike:**
-  - Confirmed `--import-dill` and `--aot` cannot run concurrently in a single pass.
-  - Executed two-phase compilation:
-    - Phase 1: Modular kernel composition.
-    - Phase 2: Whole-program AOT & TFA compilation via `frontend_server --from-dill --aot --tfa --link-platform`.
-  - Fed `app_aot.dill` to `gen_snapshot`:
-    - Generated Mach-O 64-bit dynamic library (`App.dylib`, 2.4 MB).
-    - Generated ELF 64-bit shared object (`libapp.so`).
-- [x] **3.5 Flutter integration spike:**
-  - Built starter proxy script (`spikes/scripts/test_starter.dart`).
-  - Verified Flutter routes compiler invocations through `--frontend-server-starter-path`.
-- [x] **3.6 Security & leak spike:**
-  - Verified zero source text leakage in kernel.
-  - Verified bytecode obfuscation alignment with JAR/AAR model.
-- [x] **3.7 Deliverables & Exit Gates:**
-  - Documented findings in [docs/feasibility.md](./docs/feasibility.md).
-  - Gate 0A, 0B, 0C, and 0D all PASSED.
+- [x] **3.1 Environment baseline:** Dart 3.14.0, Flutter 3.50.0, patched SDKs, and build tools located.
+- [x] **3.2 Kernel compilation spike:** Minimal vendor SDK built and compiled to `my_sdk.dill` with source text stripped.
+- [x] **3.3 Consumer import spike:** Stubs and modular kernel concatenated; verified execution on Dart VM.
+- [x] **3.4 AOT spike:** Two-phase compilation validated; `gen_snapshot` produced `App.dylib` (Mach-O) and `libapp.so` (ELF).
+- [x] **3.5 Flutter integration spike:** Starter proxy script verified with Flutter commands.
+- [x] **3.6 Security & leak spike:** Zero source text leakage verified in kernel binary.
+- [x] **3.7 Deliverables & Exit Gates:** All gates (0A, 0B, 0C, 0D) PASSED. Documented in [docs/feasibility.md](./docs/feasibility.md).
 
 ---
 
-### Phase 1 — Public API Extraction (Next Up)
-- [ ] 4.1 Project foundation: CLI skeleton and dependency setup.
-- [ ] 4.2 Configuration: `protector.yaml` schema and parser.
-- [ ] 4.3 Analyzer model: Traverse SDK entrypoints and export namespaces.
-- [ ] 4.4 Leak detection: Identify private/internal type references in public signatures.
-- [ ] 4.5 Stub generation: Produce formatted `.dart` stubs with `throw UnimplementedError()`.
-- [ ] 4.6 API metadata: Generate `api.json` with signature hashes and import allowlists.
-- [ ] 4.7 Tests: Unit and golden tests for AST generation.
+### Phase 1 — Public API Extraction
+- [x] **4.1 Project foundation:**
+  - Root `pubspec.yaml` configured with `analyzer: ^7.0.0`, `args`, `dart_style`, `crypto`, `yaml`, `lints`, `test`.
+  - Configured `analysis_options.yaml`.
+  - Created `bin/dart_sdk_protector.dart` and `lib/src/cli/command_runner.dart`.
+  - Command dispatch, logging (`Logger` with normal/verbose modes), and exit code handling implemented.
+- [x] **4.2 Configuration:**
+  - Defined `protector.yaml` schema in `lib/src/config/protector_config.dart`.
+  - Parses and validates name, entrypoint, output, api rules, protection options, compatibility, distribution, licensing.
+  - Implemented `dart_sdk_protector init` command generating starter `protector.yaml`.
+- [x] **4.3 Analyzer model:**
+  - Implemented `ApiAnalyzer` in `lib/src/api/api_analyzer.dart` utilizing `AnalysisContextCollection`.
+  - Traverses exported namespaces and models classes, constructors, methods, parameters, enums, extensions, extension types, typedefs, functions, and variables.
+  - Supports `treat_underscore_as_private` and `@internal` exclusion.
+- [x] **4.4 Leak detection:**
+  - Implemented `LeakDetector` in `lib/src/api/leak_detector.dart`.
+  - Detects private/internal types in method return types, parameters, fields, and inheritance hierarchies.
+- [x] **4.5 Stub generation:**
+  - Implemented `StubGenerator` in `lib/src/api/stub_generator.dart` using `DartFormatter`.
+  - Preserves initializing formals (`this.param`) for const constructors, late final fields, and non-functional bodies (`throw UnimplementedError('Protected SDK stub')`).
+  - Stubs pass `dart analyze` with zero warnings/errors.
+- [x] **4.6 API metadata:**
+  - Implemented `ApiMetadata` in `lib/src/api/api_metadata.dart`.
+  - Generates `api.json` with canonical SHA-256 API hash and `public_import_allowlist`.
+- [x] **4.7 Tests:**
+  - 11 unit and integration tests passing in `test/config/`, `test/api/`, and `test/cli/`.
+- [x] **4.8 Deliverables:**
+  - Working `dart_sdk_protector init`, `doctor`, and `analyze` commands.
+  - `dart analyze`: No issues found.
+  - `dart test`: All tests passed.
 
 ---
 

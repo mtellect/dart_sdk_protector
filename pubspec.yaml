@@ -1,0 +1,22 @@
+name: dart_sdk_protector
+description: Toolchain for building, protecting, and distributing proprietary Dart and Flutter SDKs.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: '>=3.14.0 <4.0.0'
+
+executables:
+  dart_sdk_protector: dart_sdk_protector
+
+dependencies:
+  analyzer: ^7.0.0
+  args: ^2.5.0
+  crypto: ^3.0.3
+  dart_style: ^3.0.0
+  path: ^1.9.0
+  yaml: ^3.1.2
+
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.25.0

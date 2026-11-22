@@ -1,0 +1,219 @@
+import 'dart:io';
+import 'package:path/path.dart' as p;
+import 'package:yaml/yaml.dart';
+
+/// Configuration parsed from `protector.yaml`.
+class ProtectorConfig {
+  final String name;
+  final String entrypoint;
+  final String output;
+  final ApiConfig api;
+  final ProtectionConfig protection;
+  final CompatibilityConfig compatibility;
+  final DistributionConfig distribution;
+  final LicensingConfig licensing;
+
+  ProtectorConfig({
+    required this.name,
+    required this.entrypoint,
+    required this.output,
+    required this.api,
+    required this.protection,
+    required this.compatibility,
+    required this.distribution,
+    required this.licensing,
+  });
+
+  /// Loads and validates configuration from the specified YAML file path or project directory.
+  factory ProtectorConfig.fromFile(File file) {
+    if (!file.existsSync()) {
+      throw FormatException('Configuration file not found: ${file.path}');
+    }
+
+    final content = file.readAsStringSync();
+    return ProtectorConfig.fromYamlString(content, configDir: file.parent.path);
+  }
+
+  factory ProtectorConfig.fromYamlString(String yamlString, {String? configDir}) {
+    final doc = loadYaml(yamlString);
+    if (doc is! YamlMap) {
+      throw const FormatException('Expected protector.yaml to be a YAML mapping.');
+    }
+
+    final name = doc['name'] as String?;
+    if (name == null || name.trim().isEmpty) {
+      throw const FormatException("Missing required configuration field: 'name'");
+    }
+
+    final entrypoint = doc['entrypoint'] as String? ?? 'lib/$name.dart';
+    final output = doc['output'] as String? ?? 'dist';
+
+    final apiMap = doc['api'] as YamlMap? ?? YamlMap();
+    final api = ApiConfig.fromYaml(apiMap);
+
+    final protectionMap = doc['protection'] as YamlMap? ?? YamlMap();
+    final protection = ProtectionConfig.fromYaml(protectionMap);
+
+    final compatibilityMap = doc['compatibility'] as YamlMap? ?? YamlMap();
+    final compatibility = CompatibilityConfig.fromYaml(compatibilityMap);
+
+    final distributionMap = doc['distribution'] as YamlMap? ?? YamlMap();
+    final distribution = DistributionConfig.fromYaml(distributionMap);
+
+    final licensingMap = doc['licensing'] as YamlMap? ?? YamlMap();
+    final licensing = LicensingConfig.fromYaml(licensingMap);
+
+    return ProtectorConfig(
+      name: name.trim(),
+      entrypoint: entrypoint.trim(),
+      output: output.trim(),
+      api: api,
+      protection: protection,
+      compatibility: compatibility,
+      distribution: distribution,
+      licensing: licensing,
+    );
+  }
+
+  /// Generates default `protector.yaml` contents for a project with the given name.
+  static String generateDefaultYaml({required String projectName}) {
+    return '''name: $projectName
+entrypoint: lib/$projectName.dart
+output: dist
+
+api:
+  include:
+    - "lib/$projectName.dart"
+  exclude:
+    - "lib/src/internal/**"
+  treat_underscore_as_private: true
+
+protection:
+  strategy: kernel
+  embed_source_text: false
+  strip_debug_metadata: true
+
+compatibility:
+  dart_sdk: ">=3.14.0 <4.0.0"
+  flutter_sdk: ">=3.50.0"
+
+distribution:
+  format: protected
+
+licensing:
+  mode: none
+''';
+  }
+
+  /// Resolves absolute path to entrypoint relative to project root.
+  String resolveEntrypointPath(String projectRoot) {
+    return p.isAbsolute(entrypoint) ? entrypoint : p.normalize(p.join(projectRoot, entrypoint));
+  }
+
+  /// Resolves absolute path to output directory relative to project root.
+  String resolveOutputPath(String projectRoot) {
+    return p.isAbsolute(output) ? output : p.normalize(p.join(projectRoot, output));
+  }
+}
+
+class ApiConfig {
+  final List<String> include;
+  final List<String> exclude;
+  final String? annotation;
+  final bool treatUnderscoreAsPrivate;
+
+  ApiConfig({
+    required this.include,
+    required this.exclude,
+    this.annotation,
+    required this.treatUnderscoreAsPrivate,
+  });
+
+  factory ApiConfig.fromYaml(YamlMap yaml) {
+    final includeList = (yaml['include'] as YamlList?)?.map((e) => e.toString()).toList() ?? <String>[];
+    final excludeList = (yaml['exclude'] as YamlList?)?.map((e) => e.toString()).toList() ?? <String>[];
+    final annotation = yaml['annotation'] as String?;
+    final treatUnderscore = yaml['treat_underscore_as_private'] as bool? ?? true;
+
+    return ApiConfig(
+      include: includeList,
+      exclude: excludeList,
+      annotation: annotation,
+      treatUnderscoreAsPrivate: treatUnderscore,
+    );
+  }
+}
+
+class ProtectionConfig {
+  final String strategy;
+  final bool embedSourceText;
+  final bool stripDebugMetadata;
+  final bool splitByTarget;
+
+  ProtectionConfig({
+    required this.strategy,
+    required this.embedSourceText,
+    required this.stripDebugMetadata,
+    required this.splitByTarget,
+  });
+
+  factory ProtectionConfig.fromYaml(YamlMap yaml) {
+    return ProtectionConfig(
+      strategy: yaml['strategy'] as String? ?? 'kernel',
+      embedSourceText: yaml['embed_source_text'] as bool? ?? false,
+      stripDebugMetadata: yaml['strip_debug_metadata'] as bool? ?? true,
+      splitByTarget: yaml['split_by_target'] as bool? ?? true,
+    );
+  }
+}
+
+class CompatibilityConfig {
+  final String dartSdk;
+  final String? flutterSdk;
+
+  CompatibilityConfig({
+    required this.dartSdk,
+    this.flutterSdk,
+  });
+
+  factory CompatibilityConfig.fromYaml(YamlMap yaml) {
+    return CompatibilityConfig(
+      dartSdk: yaml['dart_sdk'] as String? ?? '>=3.14.0 <4.0.0',
+      flutterSdk: yaml['flutter_sdk'] as String?,
+    );
+  }
+}
+
+class DistributionConfig {
+  final String format;
+  final String? publishServer;
+
+  DistributionConfig({
+    required this.format,
+    this.publishServer,
+  });
+
+  factory DistributionConfig.fromYaml(YamlMap yaml) {
+    return DistributionConfig(
+      format: yaml['format'] as String? ?? 'protected',
+      publishServer: yaml['publish_server'] as String?,
+    );
+  }
+}
+
+class LicensingConfig {
+  final String mode;
+  final String? notes;
+
+  LicensingConfig({
+    required this.mode,
+    this.notes,
+  });
+
+  factory LicensingConfig.fromYaml(YamlMap yaml) {
+    return LicensingConfig(
+      mode: yaml['mode'] as String? ?? 'none',
+      notes: yaml['notes'] as String?,
+    );
+  }
+}

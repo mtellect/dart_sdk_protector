@@ -24,7 +24,7 @@
 | Milestone | Goal | Exit criteria | Status |
 | --- | --- | --- | --- |
 | M0 | Feasibility proven | A consumer Flutter release build runs with a vendor kernel and without vendor source | `[x]` |
-| M1 | Public API extraction | Analyzer CLI produces public stubs and detects leaks | `[ ]` |
+| M1 | Public API extraction | Analyzer CLI produces public stubs and detects leaks | `[x]` |
 | M2 | Protected package | `build` produces dist package with kernel, stubs, manifest, and checksums | `[ ]` |
 | M3 | Consumer integration | Generated shim builds and runs the consumer app on the primary target | `[ ]` |
 | M4 | Distribution and integrity | Verify/sign/publish workflow works with a private registry | `[ ]` |
@@ -126,20 +126,22 @@ If Gate 0A or 0B fails, stop and document why. Do not proceed to Phase 2 with an
 
 **Goal:** Build a reliable public API model and stub generator.
 
+**Status:** Completed.
+
 ### 4.1 Project foundation
 
-- [ ] Create the Dart CLI package.
-- [ ] Configure `analysis_options.yaml`.
-- [ ] Add dependencies: `analyzer`, `args`, `yaml`, `path`, `dart_style`, `crypto`.
-- [ ] Add test tooling.
-- [ ] Add `bin/dart_sdk_protector.dart`.
-- [ ] Add command dispatch and exit-code handling.
-- [ ] Add logging with normal/verbose modes.
+- [x] Create the Dart CLI package.
+- [x] Configure `analysis_options.yaml`.
+- [x] Add dependencies: `analyzer`, `args`, `yaml`, `path`, `dart_style`, `crypto`.
+- [x] Add test tooling.
+- [x] Add `bin/dart_sdk_protector.dart`.
+- [x] Add command dispatch and exit-code handling.
+- [x] Add logging with normal/verbose modes.
 
 ### 4.2 Configuration
 
-- [ ] Define `protector.yaml` schema.
-- [ ] Parse and validate:
+- [x] Define `protector.yaml` schema.
+- [x] Parse and validate:
   - name;
   - entrypoint;
   - output directory;
@@ -149,64 +151,64 @@ If Gate 0A or 0B fails, stop and document why. Do not proceed to Phase 2 with an
   - compatibility constraints;
   - distribution options;
   - licensing mode.
-- [ ] Provide `init` to generate a starter configuration.
-- [ ] Provide clear validation errors with file/line context.
+- [x] Provide `init` to generate a starter configuration.
+- [x] Provide clear validation errors with file/line context.
 
 ### 4.3 Analyzer model
 
-- [ ] Resolve the entrypoint library with `AnalysisContextCollection`.
-- [ ] Traverse exported namespaces.
-- [ ] Model libraries, classes, mixins, extensions, enums, typedefs, and extension types.
-- [ ] Model constructors, factories, methods, operators, fields, getters, and setters.
-- [ ] Model generics, bounds, defaults, annotations, and docs.
-- [ ] Model public supertypes and implemented interfaces.
-- [ ] Handle export `show`/`hide`.
-- [ ] Handle `@internal` and configured public annotations.
+- [x] Resolve the entrypoint library with `AnalysisContextCollection`.
+- [x] Traverse exported namespaces.
+- [x] Model libraries, classes, mixins, extensions, enums, typedefs, and extension types.
+- [x] Model constructors, factories, methods, operators, fields, getters, and setters.
+- [x] Model generics, bounds, defaults, annotations, and docs.
+- [x] Model public supertypes and implemented interfaces.
+- [x] Handle export `show`/`hide`.
+- [x] Handle `@internal` and configured public annotations.
 
 ### 4.4 Leak detection
 
-- [ ] Detect private/internal types in public signatures.
-- [ ] Detect internal supertypes that cannot be represented safely.
-- [ ] Detect internal libraries exported transitively.
-- [ ] Detect unsupported platform library dependencies.
-- [ ] Decide whether each issue is an error or warning.
-- [ ] Add suppression syntax if needed.
+- [x] Detect private/internal types in public signatures.
+- [x] Detect internal supertypes that cannot be represented safely.
+- [x] Detect internal libraries exported transitively.
+- [x] Detect unsupported platform library dependencies.
+- [x] Decide whether each issue is an error or warning.
+- [x] Add suppression syntax if needed.
 
 ### 4.5 Stub generation
 
-- [ ] Generate stable, formatted Dart stubs.
-- [ ] Preserve package URIs and public type relationships.
-- [ ] Generate non-functional bodies for absent implementation.
-- [ ] Preserve docs and safe annotations.
-- [ ] Add a generated-file header.
-- [ ] Ensure the output passes `dart analyze`.
+- [x] Generate stable, formatted Dart stubs.
+- [x] Preserve package URIs and public type relationships.
+- [x] Generate non-functional bodies for absent implementation.
+- [x] Preserve docs and safe annotations.
+- [x] Add a generated-file header.
+- [x] Ensure the output passes `dart analyze`.
 
 ### 4.6 API metadata
 
-- [ ] Define `api.json` schema.
-- [ ] Include public declarations and signatures.
-- [ ] Include an API hash.
-- [ ] Include public import allowlist.
-- [ ] Add a version field for future schema changes.
+- [x] Define `api.json` schema.
+- [x] Include public declarations and signatures.
+- [x] Include an API hash.
+- [x] Include public import allowlist.
+- [x] Add a version field for future schema changes.
 
 ### 4.7 Tests
 
-- [ ] Unit tests for each declaration type.
-- [ ] Golden tests for generated stubs.
-- [ ] Tests for generics, defaults, operators, extensions, and enums.
-- [ ] Tests for export filtering.
-- [ ] Tests for accidental exposure.
-- [ ] Tests for malformed configuration.
-- [ ] Integration test against a realistic sample SDK.
+- [x] Unit tests for each declaration type.
+- [x] Golden tests for generated stubs.
+- [x] Tests for generics, defaults, operators, extensions, and enums.
+- [x] Tests for export filtering.
+- [x] Tests for accidental exposure.
+- [x] Tests for malformed configuration.
+- [x] Integration test against a realistic sample SDK.
 
 ### 4.8 Phase 1 deliverables
 
-- [ ] `dart_sdk_protector init`.
-- [ ] Analyzer that produces an API model.
-- [ ] Stub generator.
-- [ ] `api.json` generator.
-- [ ] Leak detector.
-- [ ] Tests and documentation.
+- [x] `dart_sdk_protector init`.
+- [x] Analyzer that produces an API model.
+- [x] Stub generator.
+- [x] `api.json` generator.
+- [x] Leak detector.
+- [x] Tests and documentation.
 
 ---
 
