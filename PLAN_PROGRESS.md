@@ -4,6 +4,7 @@
 - **Last Updated:** 2026-11-22
 - **Master Specification:** [SPECS.md](./SPECS.md)
 - **Detailed Milestones & Architecture:** [PLANS.md](./PLANS.md)
+- **Technical & Operational Constraints:** [CONSTRAINTS.md](./CONSTRAINTS.md)
 - **Feasibility Report:** [docs/feasibility.md](./docs/feasibility.md)
 
 ---

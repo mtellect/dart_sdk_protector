@@ -1,0 +1,112 @@
+# Dart SDK Protector — Technical & Operational Constraints
+
+- **Document Version:** 1.0.0
+- **Status:** Active / Normative
+- **Last Updated:** 2026-11-22
+- **Master Specification:** [SPECS.md](./SPECS.md)
+- **Feasibility Report:** [docs/feasibility.md](./docs/feasibility.md)
+
+---
+
+## 1. Executive Overview
+
+Dart SDK Protector establishes a distribution model for proprietary Dart/Flutter SDKs modeled on the native Android JAR/AAR pattern: **delivering compiled intermediate artifacts (`.dill`) accompanied by public API stubs rather than raw Dart source code.**
+
+To maintain intellectual honesty, prevent security theater, and ensure sound engineering decisions, this document records the immutable technical realities, trade-offs, and operational boundaries of this toolchain.
+
+---
+
+## 2. Security & Obfuscation Boundary
+
+### 2.1 The JAR/AAR Analogy vs. Native Frameworks / DRM
+* **Source Removal, Not Cryptographic DRM:**
+  Compiling Dart code into a kernel artifact (`.dill`) with `--no-embed-source-text` strips 100% of the raw Dart source text, comments, and private file hierarchies. The consumer does not receive source code.
+* **Bytecode Inspection & Decompilation:**
+  Like Java bytecode in a `.class` or Android DEX code, Dart kernel binaries represent an Abstract Syntax Tree (AST) intermediate representation. Anyone with the artifact can inspect the class structure, member names, and string literals using kernel dumping tools (`pkg/kernel`) or future Dart decompilers.
+* **Native iOS Framework Comparison:**
+  A `.dill` artifact is **not** equivalent to an iOS native dynamic framework (`.dylib` / `.framework` containing compiled Mach-O machine code). The transformation into native machine code occurs only *after* the consumer app compiles via `gen_snapshot`.
+
+### 2.2 Licensing & Client-Side Secrets
+* **Advisory Client Checks:**
+  Any client-side license check, entitlement gate, or API key validation executed in Dart code on a client device is strictly **advisory**. A determined reverse engineer with device control can patch or bypass client-side conditional branches.
+* **Server-Side Enforcement Requirement:**
+  Sensitive business logic, high-value proprietary algorithms, or authorization checks that cannot tolerate any reverse engineering must be enforced on a vendor-controlled server backend.
+
+### 2.3 Obfuscation Capabilities
+* Symbol renaming of private variables and classes can be applied during kernel compilation and by passing `--obfuscate` to Flutter's `gen_snapshot`.
+* Public API symbols declared in the stubs cannot be mangled, as consumer source code must reference them by name.
+
+---
+
+## 3. Toolchain & Versioning Constraints
+
+### 3.1 Kernel Format Version Sensitivity
+* **No Long-Term Binary ABI:**
+  Unlike Java `.class` files (which maintain backward compatibility across decades), the Dart Kernel binary format (`KernelFormatVersion`) is tightly coupled to the Dart compiler commit. It changes across minor (and occasionally patch) Dart releases.
+* **SDK Lock-In:**
+  A `.dill` compiled on Dart `3.14.0` cannot be consumed by a project running Dart `3.12.x` or `3.16.x`.
+* **Vendor Mitigation (Matrix Builds):**
+  Vendors distributing commercial protected SDKs must maintain a matrix build pipeline in CI, compiling and publishing versioned artifacts for each supported Flutter/Dart stable branch (e.g. Flutter 3.24.x, 3.27.x, 3.50.x).
+
+### 3.2 Transitive & Diamond Dependencies
+* When the vendor's SDK depends on a shared public package (e.g. `package:http ^1.2.0`), the AST inside the compiled `sdk.dill` binds to that package's canonical declarations.
+* If a consumer application resolves a newer minor version of `package:http` (e.g. `1.3.0`), the Dart Common Front End (CFE) will generally merge non-breaking additions. However, breaking API changes in shared transitive dependencies will cause kernel linking errors.
+* **Rule:** Vendors must keep public transitive dependencies to an absolute minimum, or shade/vendor them internally where possible.
+
+---
+
+## 4. Compilation Pipeline Constraints
+
+### 4.1 Two-Phase Compilation Requirement
+* Flutter's `frontend_server` enforces strict option compatibility:
+  * `--import-dill` **cannot** be passed simultaneously with `--aot`.
+  * Flutter release builds require `--aot` to generate the whole-program tree-shaken snapshot for `gen_snapshot`.
+* **Consequence:** Single-pass compilation is impossible out of the box.
+* **Resolution:** All release builds must use the validated **Two-Phase Pipeline**:
+  1. *Modular Pass:* Compile consumer source against the imported vendor `.dill` without `--aot`.
+  2. *Link Pass:* Concatenate components (`consumer.dill + sdk.dill`) and run `frontend_server --from-dill --aot --tfa --link-platform`.
+  3. *Snapshot Pass:* Invoke `gen_snapshot`.
+
+### 4.2 Web Target Limitation
+* Flutter Web targets compile via `dart2js` or `dart2wasm`.
+* Neither `dart2js` nor `dart2wasm` consume `.dill` kernel artifacts.
+* **Consequence:** Dart SDK Protector kernel artifacts **do not support Flutter Web**.
+* Web support requires an entirely separate distribution strategy (e.g. compiled minified JS modules or pre-compiled Wasm modules with JS interop stubs).
+
+---
+
+## 5. Developer Experience & Debug Constraints
+
+### 5.1 Debug Mode & Hot Reload Conflict
+* During local development (`flutter run`), Flutter runs the Dart VM in JIT mode with an incremental compiler (`--incremental`).
+* `frontend_server` explicitly disallows `--import-dill` when running in `--incremental` mode.
+* **Consequence:** A consumer application cannot use `--import-dill` directly during standard Hot Reload development cycles.
+* **Supported Workarounds:**
+  1. *Per-Cycle Concatenation:* The build starter script appends the vendor `.dill` to the compiler's output cache whenever Flutter signals a recompilation boundary (Hot Restart supported).
+  2. *Development Source Mock:* The vendor provides an optional, un-obfuscated development/mock implementation package for consumer testing during rapid UI iteration, enforcing protected binary builds on CI and release environments.
+
+---
+
+## 6. Build System & CI Integration Constraints
+
+### 6.1 Native CI Invocations (Xcode & Gradle)
+* In standard enterprise workflows, native builds are often triggered directly without the Flutter CLI:
+  * iOS: `xcodebuild` invoking `flutter assemble` inside Xcode build phases.
+  * Android: `./gradlew assembleRelease` invoking the Flutter Gradle Plugin.
+* If the consumer uses only a manual CLI wrapper (`dart_sdk_protector app build`), running Xcode or Gradle directly will bypass the shim and result in runtime `UnimplementedError` crashes.
+* **Requirement:** The consumer integration shim must hook into the build process through standard Flutter configuration points (such as `FRONTEND_SERVER_STARTER_PATH` environment variables or Gradle/Xcode script phases).
+
+---
+
+## 7. Constraint Summary Matrix
+
+| Category | Constraint | Impact | Mitigation / Strategy |
+| :--- | :--- | :--- | :--- |
+| **Security** | Bytecode decompilability | Algorithms hidden, but signatures/strings inspectable | Avoid storing raw keys; use `gen_snapshot --obfuscate`. |
+| **Security** | Advisory client checks | Client-side license gates can be patched by attackers | Critical authorizations must be verified server-side. |
+| **Toolchain** | Kernel format versioning | `.dill` binary incompatibilities across Dart versions | Vendor must build artifact matrices per supported Dart SDK. |
+| **Toolchain** | Transitive dependency drift | Incompatible major versions of shared packages break linking | Vendor minimizes external public package dependencies. |
+| **Compiler** | Mutual exclusivity of `--import-dill` and `--aot` | Single-pass release compilation fails | Use validated two-phase compilation pipeline. |
+| **Platforms** | Flutter Web incompatibility | `.dill` cannot be consumed by `dart2js` or `dart2wasm` | Explicitly marked unsupported; separate Web strategy needed. |
+| **Workflow** | Hot Reload with `--incremental` | Incremental compiler disallows `--import-dill` | Post-process output cache or provide debug mock mode. |
+| **CI/CD** | Direct Xcode/Gradle builds | Direct native builds bypass CLI wrapper | Inject starter path via environment defines and build hooks. |

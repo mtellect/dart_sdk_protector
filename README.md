@@ -98,6 +98,8 @@ Dart SDK Protector adheres strictly to intellectual honesty regarding security:
 
 > [!IMPORTANT]
 > A compiled `.dill` file provides **JAR/AAR-level obscurity and source removal**, not hardware-grade DRM. Member names and string literals remain in the kernel bytecode unless obfuscated. Any sensitive authorization or cryptographic secrets must be enforced server-side.
+>
+> See [CONSTRAINTS.md](./CONSTRAINTS.md) for the complete breakdown of technical, security, toolchain, and operational boundaries.
 
 ---
 
@@ -124,6 +126,7 @@ dart_sdk_protector/
 ├── SPECS.md                # Comprehensive technical and product specification
 ├── PLANS.md                # Milestone breakdown and implementation roadmap
 ├── PLAN_PROGRESS.md        # Real-time task tracking per milestone
+├── CONSTRAINTS.md          # Technical, security, and operational boundaries
 ├── docs/
 │   └── feasibility.md      # Phase 0 spike report and compiler benchmarks
 └── spikes/
