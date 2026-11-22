@@ -1,6 +1,6 @@
 # Dart SDK Protector — Plan Progress
 
-- **Status:** Phases 0–3 Completed; Phase 4 Next
+- **Status:** Phases 0–4 Completed; Phase 5 Next
 - **Last Updated:** 2026-11-22
 - **Master Specification:** [SPECS.md](./SPECS.md)
 - **Detailed Milestones & Architecture:** [PLANS.md](./PLANS.md)
@@ -17,8 +17,8 @@
 | **M1** | Public API Extraction | **DONE** | Analyzer CLI, stub generator, leak detection, `api.json` metadata, 11/11 tests passing. |
 | **M2** | Protected Package Packaging | **DONE** | `build` command, dist layout, manifest, checksums, Ed25519 signing, compatibility checks, `verify` and `keygen` commands. 36 tests passing. |
 | **M3** | Consumer Integration | **DONE** | `app init` / `app build`, resolver, import guard, starter shim, Android/Gradle + Xcode/desktop wiring, AOT proof. 50 tests passing. |
-| **M4** | Distribution & Integrity | **PENDING** | Package verification, Ed25519 signing, and private registry support. |
-| **M5** | Optional Licensing Example | **PENDING** | Vendor license contract and advisory token gate. |
+| **M4** | Licensing Extensibility | **DONE** | Dependency-free `LicenseGate`, signed-token client/server example, revocation, offline grace, docs. 52 core tests + 3 example tests passing. |
+| **M5** | Distribution, DX & Hardening | **PENDING** | Private registry, reproducible builds, CLI polish, and CI matrix. |
 | **M6** | Seamless Toolchain | **PENDING** | Flutter tool patch / upstream exploration. |
 
 ---
@@ -149,9 +149,29 @@
 ---
 
 ### Phase 4 — Licensing Extensibility
-- [ ] 7.1 License gate contract: `LicenseGate` interface.
-- [ ] 7.2 Example client: Token validation, expiration, and offline grace.
-- [ ] 7.3 Reference server: Local test activation/validation server.
+- [x] **7.1 License gate contract:**
+  - Dependency-free `LicenseGate`, `LicenseStatus`, `LicenseEntitlement`, and error types.
+  - Exported through `package:dart_sdk_protector/licensing.dart`.
+  - `licensing.mode`, `validation`, `endpoint`, and `grace_period_hours` configuration.
+- [x] **7.2 Example client:**
+  - Ed25519 signed license tokens.
+  - Activation, validation, refresh, expiry, offline grace, and revocation states.
+  - File and memory cache implementations.
+  - Network-failure fallback to cached entitlement.
+- [x] **7.3 Reference server:**
+  - `dart:io` HTTP activation/validation/refresh/revocation endpoints.
+  - Ed25519 signing key and in-memory license records.
+  - Demo server binary at `examples/licensing/bin/license_server.dart`.
+- [x] **7.4 Integration and docs:**
+  - Client/server example and end-to-end tests in `examples/licensing/`.
+  - Licensing is optional; the core build never injects or requires it.
+  - Server-side enforcement responsibilities documented.
+  - See [docs/licensing.md](./docs/licensing.md).
+
+### Phase 4 completion notes
+- Root suite: 52 tests passing. Licensing example: 3 tests passing.
+- Example tests cover activation, entitlements, revocation, offline grace, expiration, and cached offline fallback.
+- Production licensing still requires durable storage, key management, authentication, rate limiting, and backend enforcement.
 
 ---
 

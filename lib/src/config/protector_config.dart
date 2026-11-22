@@ -122,6 +122,7 @@ signing:
 
 licensing:
   mode: none
+  validation: none
 ''';
   }
 
@@ -249,14 +250,51 @@ class DistributionConfig {
 }
 
 class LicensingConfig {
+  static const List<String> modes = ['none', 'vendor-defined', 'example'];
+  static const List<String> validations = ['none', 'remote', 'offline'];
+
   final String mode;
+  final String validation;
+  final String? endpoint;
+  final int? gracePeriodHours;
   final String? notes;
 
-  LicensingConfig({required this.mode, this.notes});
+  LicensingConfig({
+    required this.mode,
+    required this.validation,
+    this.endpoint,
+    this.gracePeriodHours,
+    this.notes,
+  });
 
   factory LicensingConfig.fromYaml(YamlMap yaml) {
+    final mode = (yaml['mode'] as String?)?.trim() ?? 'none';
+    if (!modes.contains(mode)) {
+      throw FormatException(
+        'Unsupported licensing.mode "$mode". Allowed values: ${modes.join(', ')}.',
+      );
+    }
+
+    final validation = (yaml['validation'] as String?)?.trim() ?? 'none';
+    if (!validations.contains(validation)) {
+      throw FormatException(
+        'Unsupported licensing.validation "$validation". '
+        'Allowed values: ${validations.join(', ')}.',
+      );
+    }
+
+    final grace = yaml['grace_period_hours'];
+    if (grace != null && grace is! int) {
+      throw const FormatException(
+        'licensing.grace_period_hours must be an integer.',
+      );
+    }
+
     return LicensingConfig(
-      mode: yaml['mode'] as String? ?? 'none',
+      mode: mode,
+      validation: validation,
+      endpoint: yaml['endpoint'] as String?,
+      gracePeriodHours: grace as int?,
       notes: yaml['notes'] as String?,
     );
   }

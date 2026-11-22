@@ -186,7 +186,14 @@ class SdkPackager {
         publicApiPath: 'metadata/api.json',
         publicApiHash: apiMetadata.apiHash,
         dependencies: pubspecInfo.dependencies,
-        licensing: {'mode': config.licensing.mode},
+        licensing: {
+          'mode': config.licensing.mode,
+          'validation': config.licensing.validation,
+          if (config.licensing.endpoint != null)
+            'endpoint': config.licensing.endpoint,
+          if (config.licensing.gracePeriodHours != null)
+            'grace_period_hours': config.licensing.gracePeriodHours,
+        },
         createdAt: DateTime.now().toUtc().toIso8601String(),
       );
 

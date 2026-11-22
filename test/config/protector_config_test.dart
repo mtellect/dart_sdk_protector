@@ -40,6 +40,31 @@ entrypoint: lib/test_sdk.dart
     });
   });
 
+  test('parses licensing configuration', () {
+    const yaml = '''
+name: test_sdk
+licensing:
+  mode: vendor-defined
+  validation: remote
+  endpoint: https://licenses.example.com
+  grace_period_hours: 72
+''';
+    final config = ProtectorConfig.fromYamlString(yaml);
+    expect(config.licensing.mode, equals('vendor-defined'));
+    expect(config.licensing.validation, equals('remote'));
+    expect(config.licensing.endpoint, equals('https://licenses.example.com'));
+    expect(config.licensing.gracePeriodHours, equals(72));
+  });
+
+  test('rejects unsupported licensing modes', () {
+    const yaml = '''
+name: test_sdk
+licensing:
+  mode: magic
+''';
+    expect(() => ProtectorConfig.fromYamlString(yaml), throwsFormatException);
+  });
+
   test('parses signing configuration', () {
     const yaml = '''
 name: test_sdk

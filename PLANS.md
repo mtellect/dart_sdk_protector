@@ -1,6 +1,6 @@
 # Dart SDK Protector — Implementation Plan and Progress
 
-- **Status:** Phases 0–3 complete; Phase 4 next
+- **Status:** Phases 0–4 complete; Phase 5 next
 - **Last updated:** 2026-11-22
 - **Specification:** [SPECS.md](./SPECS.md)
 - **Feasibility Spike Results:** [docs/feasibility.md](./docs/feasibility.md)
@@ -27,8 +27,8 @@
 | M1 | Public API extraction | Analyzer CLI produces public stubs and detects leaks | `[x]` |
 | M2 | Protected package | `build` produces dist package with kernel, stubs, manifest, and checksums | `[x]` |
 | M3 | Consumer integration | Generated shim builds and runs the consumer app on the primary target | `[x]` |
-| M4 | Distribution and integrity | Verify/sign/publish workflow works with a private registry | `[ ]` |
-| M5 | Optional licensing example | Vendor-defined licensing hook and example server/client work independently | `[ ]` |
+| M4 | Licensing extensibility | Optional license contract, example client/server, and tests | `[x]` |
+| M5 | Distribution and hardening | Private registry, integrity, reproducible builds, and DX polish | `[ ]` |
 | M6 | Seamless toolchain | Stock-like Flutter build or maintained tool patch consumes protected packages | `[ ]` |
 
 ---
@@ -369,46 +369,48 @@ If Gate 0A or 0B fails, stop and document why. Do not proceed to Phase 2 with an
 
 **Goal:** Let vendors integrate licensing without forcing a backend.
 
+**Status:** Completed. See [docs/licensing.md](./docs/licensing.md).
+
 ### 7.1 Contract
 
-- [ ] Define a minimal license-gate interface.
-- [ ] Define initialization and entitlement-check semantics.
-- [ ] Define error types.
-- [ ] Document that client checks are advisory.
-- [ ] Add `licensing.mode` configuration values.
+- [x] Define a minimal license-gate interface.
+- [x] Define initialization and entitlement-check semantics.
+- [x] Define error types.
+- [x] Document that client checks are advisory.
+- [x] Add `licensing.mode` configuration values.
 
 ### 7.2 Example client
 
-- [ ] Signed entitlement token verification.
-- [ ] Expiration handling.
-- [ ] Offline grace period.
-- [ ] Cached entitlement state.
-- [ ] Refresh path.
-- [ ] Revocation-aware design.
+- [x] Signed entitlement token verification.
+- [x] Expiration handling.
+- [x] Offline grace period.
+- [x] Cached entitlement state.
+- [x] Refresh path.
+- [x] Revocation-aware design.
 
 ### 7.3 Example server
 
-- [ ] Local Dart server for tests.
-- [ ] Activation endpoint.
-- [ ] Validation endpoint.
-- [ ] Refresh endpoint.
-- [ ] Revocation endpoint.
-- [ ] Signed responses.
-- [ ] Test fixtures and keys.
+- [x] Local Dart server for tests.
+- [x] Activation endpoint.
+- [x] Validation endpoint.
+- [x] Refresh endpoint.
+- [x] Revocation endpoint.
+- [x] Signed responses.
+- [x] Test fixtures and keys.
 
 ### 7.4 Integration
 
-- [ ] Show how an SDK calls the gate.
-- [ ] Ensure licensing is not required by the core build.
-- [ ] Add an end-to-end example.
-- [ ] Document server-side enforcement requirements.
+- [x] Show how an SDK calls the gate.
+- [x] Ensure licensing is not required by the core build.
+- [x] Add an end-to-end example.
+- [x] Document server-side enforcement requirements.
 
 ### 7.5 Phase 4 deliverables
 
-- [ ] Optional license contract.
-- [ ] Example client/server.
-- [ ] Documentation and tests.
-- [ ] No mandatory licensing dependency in the core package.
+- [x] Optional license contract.
+- [x] Example client/server.
+- [x] Documentation and tests.
+- [x] No mandatory licensing dependency in the core package.
 
 ---
 

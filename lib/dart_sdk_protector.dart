@@ -17,3 +17,4 @@ export 'src/packaging/package_verifier.dart';
 export 'src/packaging/sdk_packager.dart';
 export 'src/packaging/signing.dart';
 export 'src/toolchain/toolchain_compatibility.dart';
+export 'src/licensing/license_gate.dart';
