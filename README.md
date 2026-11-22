@@ -177,7 +177,28 @@ Read [PLAN_PROGRESS.md](./PLAN_PROGRESS.md) for the detailed completion checklis
 
 ---
 
-## 5. Repository Structure
+## 5. Documentation
+
+The written guides live in [`docs/`](./docs), not under `examples/`. The only example package is the licensing reference under [`examples/licensing/`](./examples/licensing).
+
+| Guide | Description |
+| --- | --- |
+| [Quick start](./docs/quickstart.md) | Vendor and consumer setup commands |
+| [Configuration](./docs/configuration.md) | `protector.yaml` reference |
+| [Publishing](./docs/publishing.md) | Preflight, signing, private registry |
+| [Consumer integration](./docs/consumer-integration.md) | `app init`, `app build`, platform wiring, debug limits |
+| [Licensing](./docs/licensing.md) | Optional license contract and reference client/server |
+| [Troubleshooting](./docs/troubleshooting.md) | Common build, verification, and import errors |
+| [Versioning](./docs/versioning.md) | Kernel, manifest, API, and signing compatibility |
+| [CI](./docs/ci.md) | CI workflow and JSON output |
+| [Stock-build integration](./docs/stock-build-integration.md) | Flutter tool patch proposal and `--stock-build` |
+| [AOT research](./docs/aot-independent-libraries.md) | Why independent AOT libraries are a no-go today |
+| [Web strategy](./docs/web-strategy.md) | Why web is out of scope for kernel artifacts |
+| [Pure Dart strategy](./docs/pure-dart-strategy.md) | Future pure-Dart AOT track |
+
+---
+
+## 6. Repository Structure
 
 ```text
 dart_sdk_protector/
@@ -214,7 +235,7 @@ dart_sdk_protector/
 
 ---
 
-## 6. Developer Workflows (Target Experience)
+## 7. Developer Workflows (Target Experience)
 
 ### For SDK Vendors
 ```bash
@@ -253,7 +274,7 @@ dart_sdk_protector app build -- flutter build apk --release
 
 ---
 
-## 7. Roadmap & Next Steps
+## 8. Roadmap & Next Steps
 
 - **Milestone 0 (Feasibility Spike):** **COMPLETE** (Gates 0A–0D passed)
 - **Milestone 1 (Public API Extraction):** **COMPLETE** — analyzer CLI, stubs, leak detection, and API metadata.
@@ -265,6 +286,6 @@ dart_sdk_protector app build -- flutter build apk --release
 
 ---
 
-## 8. License
+## 9. License
 
 Apache 2.0 (or proprietary commercial dual-license as designated by the vendor).
