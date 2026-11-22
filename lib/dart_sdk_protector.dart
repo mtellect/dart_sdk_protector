@@ -18,3 +18,4 @@ export 'src/packaging/sdk_packager.dart';
 export 'src/packaging/signing.dart';
 export 'src/toolchain/toolchain_compatibility.dart';
 export 'src/licensing/license_gate.dart';
+export 'src/publishing/publish_preflight.dart';

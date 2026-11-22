@@ -194,7 +194,7 @@ class SdkPackager {
           if (config.licensing.gracePeriodHours != null)
             'grace_period_hours': config.licensing.gracePeriodHours,
         },
-        createdAt: DateTime.now().toUtc().toIso8601String(),
+        createdAt: _buildTimestamp(),
       );
 
       var signed = false;
@@ -254,6 +254,20 @@ class SdkPackager {
       }
       rethrow;
     }
+  }
+
+  String _buildTimestamp() {
+    final epoch = Platform.environment['SOURCE_DATE_EPOCH'];
+    if (epoch != null) {
+      final seconds = int.tryParse(epoch.trim());
+      if (seconds != null) {
+        return DateTime.fromMillisecondsSinceEpoch(
+          seconds * 1000,
+          isUtc: true,
+        ).toIso8601String();
+      }
+    }
+    return DateTime.now().toUtc().toIso8601String();
   }
 
   String _relativeLibraryPath(String uri) {

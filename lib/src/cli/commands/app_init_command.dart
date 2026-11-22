@@ -65,7 +65,19 @@ class AppInitCommand extends Command<int> {
     logger.info(
       'Build with: dart_sdk_protector app build -- flutter build <target> --release',
     );
-
+    logger.event('app_init', {
+      'success': true,
+      'project': projectRoot.path,
+      'packages': resolution.packages
+          .map(
+            (package) => {
+              'name': package.name,
+              'version': package.manifest.version,
+              'root': package.root.path,
+            },
+          )
+          .toList(),
+    });
     return 0;
   }
 }

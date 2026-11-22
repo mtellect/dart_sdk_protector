@@ -120,12 +120,28 @@ class VerifyCommand extends Command<int> {
         'Verification failed: ${result.errors.length} error(s), '
         '${result.warnings.length} warning(s).',
       );
+      logger.event('verify', {
+        'success': false,
+        'package': packageDir.path,
+        'errors': result.errors.map((issue) => issue.message).toList(),
+        'warnings': result.warnings.map((issue) => issue.message).toList(),
+      });
       return 1;
     }
 
     logger.success(
       'Package verified successfully (${result.warnings.length} warning(s)).',
     );
+    logger.event('verify', {
+      'success': true,
+      'package': packageDir.path,
+      'name': result.manifest?.name,
+      'version': result.manifest?.version,
+      'targets': result.manifest?.targets,
+      'artifacts': result.manifest?.artifacts.length,
+      'signed': result.manifest?.signature != null,
+      'warnings': result.warnings.map((issue) => issue.message).toList(),
+    });
     return 0;
   }
 

@@ -18,7 +18,10 @@ void main() {
     });
 
     test('registers app commands', () {
-      expect(runner.commands.keys, contains('app'));
+      expect(
+        runner.commands.keys,
+        containsAll(['app', 'publish', 'completion']),
+      );
     });
 
     test('app build --clean removes shim state', () async {
@@ -50,6 +53,20 @@ void main() {
       } finally {
         tempDir.deleteSync(recursive: true);
       }
+    });
+
+    test('publish fails for a missing package', () async {
+      final code = await runner.run([
+        'publish',
+        '--package',
+        '/definitely/missing/protected/package',
+      ]);
+      expect(code, equals(1));
+    });
+
+    test('completion prints a shell script', () async {
+      final code = await runner.run(['completion', '--shell', 'bash']);
+      expect(code, equals(0));
     });
 
     test('doctor returns exit code 0', () async {

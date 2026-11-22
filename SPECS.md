@@ -1,10 +1,10 @@
 # Dart SDK Protector — Product and Technical Specification
 
-- **Status:** Draft / implemented through Phase 4 (feasibility, API extraction, kernel packaging, consumer integration, licensing extensibility)
+- **Status:** Draft / implemented through Phase 5 (feasibility, packaging, consumer integration, licensing, distribution hardening)
 - **Document version:** 0.1.0
 - **Date:** 2026-11-22
 - **Environment studied:** Dart 3.14.0 stable, Flutter 3.50.0 stable (macOS arm64)
-- **Repository state:** Phases 0–4 implemented; distribution and hardening next
+- **Repository state:** Phases 0–5 implemented; seamless toolchain research next
 
 ---
 

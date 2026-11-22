@@ -1,7 +1,9 @@
 import 'dart:io';
+
 import 'package:args/command_runner.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
+
 import '../../config/protector_config.dart';
 import '../logger.dart';
 
@@ -10,7 +12,8 @@ class InitCommand extends Command<int> {
   final String name = 'init';
 
   @override
-  final String description = 'Initializes protector.yaml configuration in the current project.';
+  final String description =
+      'Initializes protector.yaml configuration in the current project.';
 
   final Logger logger;
 
@@ -46,11 +49,20 @@ class InitCommand extends Command<int> {
       } catch (_) {}
     }
 
-    final yamlContent = ProtectorConfig.generateDefaultYaml(projectName: projectName);
+    final yamlContent = ProtectorConfig.generateDefaultYaml(
+      projectName: projectName,
+    );
     configFile.writeAsStringSync(yamlContent);
 
     logger.success('Generated ${configFile.path}');
-    logger.info('Review protector.yaml and verify the public API entrypoint: lib/$projectName.dart');
+    logger.info(
+      'Review protector.yaml and verify the public API entrypoint: lib/$projectName.dart',
+    );
+    logger.event('init', {
+      'success': true,
+      'config': configFile.path,
+      'project': projectName,
+    });
     return 0;
   }
 }

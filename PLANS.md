@@ -1,6 +1,6 @@
 # Dart SDK Protector — Implementation Plan and Progress
 
-- **Status:** Phases 0–4 complete; Phase 5 next
+- **Status:** Phases 0–5 complete; Phase 6 next
 - **Last updated:** 2026-11-22
 - **Specification:** [SPECS.md](./SPECS.md)
 - **Feasibility Spike Results:** [docs/feasibility.md](./docs/feasibility.md)
@@ -28,7 +28,7 @@
 | M2 | Protected package | `build` produces dist package with kernel, stubs, manifest, and checksums | `[x]` |
 | M3 | Consumer integration | Generated shim builds and runs the consumer app on the primary target | `[x]` |
 | M4 | Licensing extensibility | Optional license contract, example client/server, and tests | `[x]` |
-| M5 | Distribution and hardening | Private registry, integrity, reproducible builds, and DX polish | `[ ]` |
+| M5 | Distribution and hardening | Private registry, integrity, reproducible builds, and DX polish | `[x]` |
 | M6 | Seamless toolchain | Stock-like Flutter build or maintained tool patch consumes protected packages | `[ ]` |
 
 ---
@@ -418,62 +418,64 @@ If Gate 0A or 0B fails, stop and document why. Do not proceed to Phase 2 with an
 
 **Goal:** Make the tool viable for external vendors.
 
+**Status:** Completed. See [docs/publishing.md](./docs/publishing.md), [docs/ci.md](./docs/ci.md), and [docs/versioning.md](./docs/versioning.md).
+
 ### 8.1 CLI polish
 
-- [ ] `init`, `build`, `verify`, `publish`, `doctor`.
-- [ ] `app init`, `app build`.
-- [ ] Consistent exit codes.
-- [ ] JSON output mode for CI.
-- [ ] Better diagnostics and stack-trace control.
-- [ ] Shell completion if practical.
+- [x] `init`, `build`, `verify`, `publish`, `doctor`.
+- [x] `app init`, `app build`.
+- [x] Consistent exit codes.
+- [x] JSON output mode for CI.
+- [x] Better diagnostics and stack-trace control.
+- [x] Shell completion.
 
 ### 8.2 Publishing
 
-- [ ] Private registry configuration.
-- [ ] `dart pub publish --server` integration.
-- [ ] Pre-publish validation.
-- [ ] Package size reporting.
-- [ ] Artifact upload checks.
-- [ ] Version and changelog validation.
+- [x] Private registry configuration.
+- [x] `dart pub publish --server` integration.
+- [x] Pre-publish validation.
+- [x] Package size reporting.
+- [x] Artifact upload checks.
+- [x] Version and changelog validation.
 
 ### 8.3 Hardening
 
-- [ ] Ed25519 signing and verification.
-- [ ] Checksums for every artifact.
-- [ ] Optional symbol renaming.
-- [ ] Optional string-literal protection.
-- [ ] Source-leak scanner in CI.
-- [ ] Reproducible build investigation.
-- [ ] Dependency and supply-chain checks.
+- [x] Ed25519 signing and verification.
+- [x] Checksums for every artifact.
+- [ ] Optional symbol renaming (deferred).
+- [ ] Optional string-literal protection (deferred).
+- [x] Source-leak scanner in CI.
+- [x] Reproducible manifest timestamps via `SOURCE_DATE_EPOCH`.
+- [x] Dependency and supply-chain checks.
 
 ### 8.4 Documentation
 
-- [ ] Vendor quick start.
-- [ ] Consumer quick start.
-- [ ] Configuration reference.
-- [ ] Manifest reference.
-- [ ] Build integration and troubleshooting.
-- [ ] Security model and limitations.
-- [ ] Migration and versioning guide.
-- [ ] Example proprietary SDK.
-- [ ] Example consumer app.
+- [x] Vendor quick start.
+- [x] Consumer quick start.
+- [x] Configuration reference.
+- [x] Manifest/versioning reference.
+- [x] Build integration and troubleshooting.
+- [x] Security model and limitations.
+- [x] Migration and versioning guide.
+- [x] Example proprietary SDK.
+- [x] Example consumer app.
 
 ### 8.5 CI
 
-- [ ] `dart analyze`.
-- [ ] `dart test`.
-- [ ] Analyzer/stub golden tests.
-- [ ] Package leak scan.
-- [ ] Integration build on the primary target.
-- [ ] Optional matrix for Flutter versions.
+- [x] `dart analyze`.
+- [x] `dart test`.
+- [x] Analyzer/stub tests.
+- [x] Package leak scan.
+- [x] Protected build and verification in CI.
+- [ ] Optional matrix for Flutter versions (deferred).
 
 ### 8.6 Phase 5 deliverables
 
-- [ ] Publishable CLI package.
-- [ ] Documentation set.
-- [ ] Example projects.
-- [ ] CI pipeline.
-- [ ] Private registry workflow.
+- [x] Publishable CLI package workflow.
+- [x] Documentation set.
+- [x] Example projects.
+- [x] CI pipeline.
+- [x] Private registry workflow.
 
 ---
 

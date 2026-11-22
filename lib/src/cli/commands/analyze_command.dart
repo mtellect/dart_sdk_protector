@@ -1,6 +1,8 @@
 import 'dart:io';
+
 import 'package:args/command_runner.dart';
 import 'package:path/path.dart' as p;
+
 import '../../api/api_analyzer.dart';
 import '../../api/api_metadata.dart';
 import '../../api/leak_detector.dart';
@@ -13,7 +15,8 @@ class AnalyzeCommand extends Command<int> {
   final String name = 'analyze';
 
   @override
-  final String description = 'Analyzes public API surface, checks for internal leaks, and generates stubs.';
+  final String description =
+      'Analyzes public API surface, checks for internal leaks, and generates stubs.';
 
   final Logger logger;
 
@@ -37,23 +40,31 @@ class AnalyzeCommand extends Command<int> {
 
   @override
   Future<int> run() async {
-    final configPath = (argResults?['config'] as String?) ?? p.join(Directory.current.path, 'protector.yaml');
+    final configPath =
+        (argResults?['config'] as String?) ??
+        p.join(Directory.current.path, 'protector.yaml');
     final configFile = File(configPath);
 
     if (!configFile.existsSync()) {
       logger.error('Configuration file not found: $configPath');
-      logger.info('Run `dart_sdk_protector init` first to generate a starter configuration.');
+      logger.info(
+        'Run `dart_sdk_protector init` first to generate a starter configuration.',
+      );
       return 1;
     }
 
     final projectRoot = configFile.parent.path;
     final config = ProtectorConfig.fromFile(configFile);
-    logger.info('Analyzing public API contract for: ${config.name} (${config.entrypoint})...');
+    logger.info(
+      'Analyzing public API contract for: ${config.name} (${config.entrypoint})...',
+    );
 
     final analyzer = ApiAnalyzer(config: config, projectRoot: projectRoot);
     final package = await analyzer.extractPublicApi();
 
-    logger.info('Discovered ${package.libraries.length} library(ies) and ${package.publicImportUris.length} public URI(s):');
+    logger.info(
+      'Discovered ${package.libraries.length} library(ies) and ${package.publicImportUris.length} public URI(s):',
+    );
     for (final uri in package.publicImportUris) {
       logger.info('  • $uri');
     }
@@ -77,7 +88,9 @@ class AnalyzeCommand extends Command<int> {
 
     final isStrict = argResults?['strict'] as bool? ?? false;
     if (errorCount > 0 || (isStrict && warningCount > 0)) {
-      logger.error('Analysis failed: $errorCount error(s), $warningCount warning(s).');
+      logger.error(
+        'Analysis failed: $errorCount error(s), $warningCount warning(s).',
+      );
       return 1;
     }
 
@@ -91,7 +104,9 @@ class AnalyzeCommand extends Command<int> {
 
       for (final lib in package.libraries) {
         final stubSource = stubGenerator.generateLibraryStub(lib);
-        final stubFile = File(p.join(outputDir, 'lib', p.basename(config.entrypoint)));
+        final stubFile = File(
+          p.join(outputDir, 'lib', p.basename(config.entrypoint)),
+        );
         stubFile.parent.createSync(recursive: true);
         stubFile.writeAsStringSync(stubSource);
         logger.success('Generated stub: ${stubFile.path}');
@@ -101,7 +116,9 @@ class AnalyzeCommand extends Command<int> {
       final metadata = ApiMetadata.fromPackage(package);
       final apiJsonFile = File(p.join(outputDir, 'metadata', 'api.json'));
       metadata.writeToFile(apiJsonFile);
-      logger.success('Generated API metadata: ${apiJsonFile.path} (Hash: ${metadata.apiHash.substring(0, 8)}...)');
+      logger.success(
+        'Generated API metadata: ${apiJsonFile.path} (Hash: ${metadata.apiHash.substring(0, 8)}...)',
+      );
     }
 
     return 0;

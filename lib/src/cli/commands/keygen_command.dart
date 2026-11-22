@@ -65,7 +65,12 @@ class KeygenCommand extends Command<int> {
     logger.info('    private_key: ${p.relative(privateKeyFile.path)}');
     logger.info('    public_key: ${p.relative(publicKeyFile.path)}');
     logger.warn('Keep the private key secret and out of source control.');
-
+    logger.event('keygen', {
+      'success': true,
+      'private_key': privateKeyFile.path,
+      'public_key': publicKeyFile.path,
+      'public_key_base64': generated.publicKeyBase64,
+    });
     return 0;
   }
 }

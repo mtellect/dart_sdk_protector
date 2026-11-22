@@ -149,7 +149,17 @@ class AppBuildCommand extends Command<int> {
         runInShell: Platform.isWindows,
         workingDirectory: projectRoot.path,
       );
-      return await process.exitCode;
+      final exitCode = await process.exitCode;
+      logger.event('app_build', {
+        'success': exitCode == 0,
+        'dry_run': false,
+        'project': projectRoot.path,
+        'flutter': flutterExecutable,
+        'args': invocation.args,
+        'packages': resolution.packages.map((package) => package.name).toList(),
+        'exit_code': exitCode,
+      });
+      return exitCode;
     } on ProcessException catch (e) {
       logger.error('Unable to start Flutter: ${e.message}');
       return 1;

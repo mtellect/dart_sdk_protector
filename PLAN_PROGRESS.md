@@ -1,6 +1,6 @@
 # Dart SDK Protector — Plan Progress
 
-- **Status:** Phases 0–4 Completed; Phase 5 Next
+- **Status:** Phases 0–5 Completed; Phase 6 Next
 - **Last Updated:** 2026-11-22
 - **Master Specification:** [SPECS.md](./SPECS.md)
 - **Detailed Milestones & Architecture:** [PLANS.md](./PLANS.md)
@@ -18,7 +18,7 @@
 | **M2** | Protected Package Packaging | **DONE** | `build` command, dist layout, manifest, checksums, Ed25519 signing, compatibility checks, `verify` and `keygen` commands. 36 tests passing. |
 | **M3** | Consumer Integration | **DONE** | `app init` / `app build`, resolver, import guard, starter shim, Android/Gradle + Xcode/desktop wiring, AOT proof. 50 tests passing. |
 | **M4** | Licensing Extensibility | **DONE** | Dependency-free `LicenseGate`, signed-token client/server example, revocation, offline grace, docs. 52 core tests + 3 example tests passing. |
-| **M5** | Distribution, DX & Hardening | **PENDING** | Private registry, reproducible builds, CLI polish, and CI matrix. |
+| **M5** | Distribution, DX & Hardening | **DONE** | `publish`, JSON/CI output, private registry preflight, reproducibility, docs, and CI workflow. 56 core tests + 3 licensing tests. |
 | **M6** | Seamless Toolchain | **PENDING** | Flutter tool patch / upstream exploration. |
 
 ---
@@ -104,7 +104,7 @@
 - The vendor package is now produced with a single `dart_sdk_protector build` command.
 - Packages can be verified without consumer integration: `dart_sdk_protector verify --package dist`.
 - Dependency-drift validation is deferred to the consumer integration phase, where the consumer package graph is available.
-- Kernel symbol renaming remains a hardening item for Phase 5; `--obfuscate` currently applies at `gen_snapshot` time in the consumer build.
+- Kernel symbol renaming remains future hardening work; `--obfuscate` currently applies at `gen_snapshot` time in the consumer build.
 
 ---
 
@@ -134,7 +134,7 @@
   - Internal import rejection, public import acceptance.
   - Version mismatch, missing artifact, corrupt checksum, and source leak coverage.
   - Flutter `kernel_snapshot_program` with starter; AOT kernel inspected; `gen_snapshot` produced a Mach-O dylib.
-  - Multi-SDK and native-asset matrix deferred to Phase 5.
+  - Multi-SDK and native-asset matrix deferred to Phase 6.
 - [x] **6.7 Phase 3 deliverables:**
   - `app init` and `app build`.
   - Working AOT compile path and native snapshot proof.
@@ -176,11 +176,28 @@
 ---
 
 ### Phase 5 — Distribution, DX, and Hardening
-- [ ] 8.1 CLI polish & JSON output for CI.
-- [ ] 8.2 Private registry publication integration.
-- [ ] 8.3 Hardening & reproducible build checks.
-- [ ] 8.4 Documentation and comprehensive examples.
-- [ ] 8.5 Automated CI test matrix.
+- [x] **8.1 CLI polish & JSON output for CI:**
+  - `publish` and `completion` commands.
+  - Global `--json` and `--stack-trace`.
+  - Consistent exit-code constants and structured command events.
+- [x] **8.2 Private registry publication integration:**
+  - `publish` with preflight, `dart pub publish --server`, dry-run, force, and signature checks.
+  - License/changelog/version/package-size/dependency preflight.
+- [x] **8.3 Hardening & reproducible build checks:**
+  - Ed25519 signing/checksums and source-leak checks already enforced.
+  - `SOURCE_DATE_EPOCH` reproducible manifest timestamps.
+  - Dependency-lock checks in publish preflight.
+  - Symbol/string hardening remains documented as deferred.
+- [x] **8.4 Documentation and examples:**
+  - Quickstart, configuration, publishing, troubleshooting, versioning, CI docs.
+  - Vendor/consumer spikes and licensing example.
+- [x] **8.5 Automated CI:**
+  - GitHub Actions workflow for analyze, tests, licensing example, protected build, and verify.
+
+### Phase 5 completion notes
+- Root suite: 56 tests passing. Licensing example: 3 tests passing.
+- Private registry publishing requires vendor credentials; the CLI invokes the standard `dart pub publish --server` flow.
+- Symbol renaming and string-literal protection remain future hardening work, documented in [docs/protection.md](./docs/protection.md).
 
 ---
 
