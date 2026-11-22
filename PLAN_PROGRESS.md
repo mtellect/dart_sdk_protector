@@ -225,7 +225,7 @@
 
 ---
 
-### V1.0 — Upstream, Hardening, and Vendor Distribution
+### Beta 0.0.1 — Upstream, Hardening, and Vendor Distribution
 - [x] Flutter tool patch proposal and `--stock-build`.
 - [x] Experimental kernel symbol renaming for unique internal names.
 - [x] Regression test verifying public names remain and internal names are renamed.
@@ -235,4 +235,4 @@
 - [ ] Exercise the vendor workflow against a real private registry.
 - [ ] Verify the patched stock build on all supported Flutter targets.
 
-See [docs/v1.0.md](./docs/v1.0.md).
+See [docs/beta-0.0.1.md](./docs/beta-0.0.1.md).

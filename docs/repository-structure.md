@@ -23,7 +23,7 @@ dart_sdk_protector/
 │   ├── aot-independent-libraries.md
 │   ├── web-strategy.md
 │   ├── pure-dart-strategy.md
-│   ├── v1.0.md
+│   ├── beta-0.0.1.md
 │   ├── roadmap.md
 │   └── repository-structure.md
 ├── examples/

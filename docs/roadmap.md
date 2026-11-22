@@ -12,7 +12,7 @@ The toolchain implements the following completed milestones:
 - publishing, preflight, JSON/CI output, reproducibility, and documentation;
 - research/prototype for stock Flutter build integration and independent AOT libraries.
 
-See [PLAN_PROGRESS.md](../PLAN_PROGRESS.md) for phase-level status, [PLANS.md](../PLANS.md) for the detailed implementation plan, and [v1.0.md](./v1.0.md) for the current productization milestone.
+See [PLAN_PROGRESS.md](../PLAN_PROGRESS.md) for phase-level status, [PLANS.md](../PLANS.md) for the detailed implementation plan, and [beta-0.0.1.md](./beta-0.0.1.md) for the current productization milestone.
 
 ## Next steps
 

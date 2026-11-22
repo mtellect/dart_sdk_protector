@@ -1,4 +1,4 @@
-# V1.0 — Upstream, Hardening, and Vendor Distribution
+# Beta 0.0.1 — Upstream, Hardening, and Vendor Distribution
 
 Status: implementation in progress
 
