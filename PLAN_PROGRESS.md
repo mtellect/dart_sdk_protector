@@ -2,6 +2,7 @@
 
 - **Status:** Phases 0–6 Completed (Phase 6 research/prototype); next: upstream or advanced implementation
 - **Last Updated:** 2026-11-22
+- **Test suite:** `dart analyze` — No issues found | `dart test` — 60/60 passed
 - **Master Specification:** [SPECS.md](./SPECS.md)
 - **Detailed Milestones & Architecture:** [PLANS.md](./PLANS.md)
 - **Technical & Operational Constraints:** [CONSTRAINTS.md](./CONSTRAINTS.md)
