@@ -64,4 +64,9 @@ Suggested PR body:
 2. Build a consumer app with a custom starter path for Android and macOS.
 3. Confirm the kernel snapshot target uses the starter and the app contains the
    protected implementation.
-4. Run the Flutter tools unit tests for the affected option bundles.
+4. Run the Flutter tools unit tests for the affected option bundles:
+
+   ```bash
+   cd packages/flutter_tools
+   dart test test/general.shard/runner/options/build_info_options_bundle_test.dart
+   ```

@@ -87,6 +87,24 @@ Suggested upstream change:
 
 This is a small, isolated tool change. The alternative is a maintained Flutter fork; the patch is preferable while upstreaming.
 
+Quick upstream script from an empty directory:
+
+```bash
+/path/to/dart_sdk_protector/tool/upstream_flutter_patch.sh \
+  --dir ./flutter --ref 3.50.0
+```
+
+With an existing FVM Flutter checkout, use a git worktree instead of a full
+clone:
+
+```bash
+FR=$(fvm flutter --version --machine | jq -r .flutterRoot)
+/path/to/dart_sdk_protector/tool/upstream_flutter_patch.sh \
+  --existing "$FR" --dir ./flutter-upstream --ref 3.50.0
+```
+
+Step-by-step upstream instructions: [`tool/patches/UPSTREAMING.md`](../tool/patches/UPSTREAMING.md).
+
 ---
 
 ## 5. Limitations

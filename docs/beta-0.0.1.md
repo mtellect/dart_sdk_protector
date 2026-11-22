@@ -10,7 +10,9 @@ distribution workflow.
 - [x] Patch proposal at `tool/patches/flutter-3.50-protected-sdk-build.patch`.
 - [x] Patch checked with `git apply --check`.
 - [x] Local apply/revert and Flutter tool snapshot rebuild verified; build help exposes the option.
+- [x] Runnable upstream prep script: `tool/upstream_flutter_patch.sh`.
 - [x] `app build --stock-build` for patched Flutter.
+- [x] Upstream PR opened: https://github.com/flutter/flutter/pull/197161
 - [ ] Upstream PR accepted.
 - [ ] Verify on all supported Flutter build targets.
 
