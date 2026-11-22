@@ -1,7 +1,7 @@
 # Stock-Build Integration Proposal
 
 - **Phase:** 6
-- **Status:** Prototype patch, not applied to the system Flutter SDK
+- **Status:** Patch validated locally on Flutter 3.50.0; not applied to the system SDK
 - **Patch:** [`tool/patches/flutter-3.50-protected-sdk-build.patch`](../tool/patches/flutter-3.50-protected-sdk-build.patch)
 - **Tested against:** Flutter 3.50.0
 
@@ -45,6 +45,16 @@ git -C "$FLUTTER_ROOT" apply \
   tool/patches/flutter-3.50-protected-sdk-build.patch
 ```
 
+Or use the helper:
+
+```bash
+./tool/apply_flutter_patch.sh check
+./tool/apply_flutter_patch.sh apply
+./tool/apply_flutter_patch.sh revert
+```
+
+`apply` and `revert` invalidate and rebuild the Flutter tool snapshot. Editing the Flutter source alone is not enough because `flutter` normally runs the cached `flutter_tools.snapshot`.
+
 Then:
 
 ```bash
@@ -55,15 +65,21 @@ dart_sdk_protector app build --stock-build -- flutter build apk --release
 
 ---
 
-## 3. Verification Plan
+## 3. Verification
 
-1. Apply the patch to a disposable Flutter 3.50 checkout.
-2. Run `flutter build macos --release --frontend-server-starter-path=<starter>`.
-3. Confirm `kernel_snapshot_program` uses the starter and generates an app.dill containing the vendor implementation.
-4. Repeat for Android and one desktop target.
-5. Run the existing consumer tests without the Gradle/environment fallbacks.
+Validated on Flutter 3.50.0 with the patch applied temporarily and then
+reverted:
 
-The patch has been checked with `git apply --check` against Flutter 3.50.0. It has not been applied to the active system SDK.
+| Target | Default `app build` | `--stock-build` |
+| --- | --- | --- |
+| macOS | Passed | Passed |
+| iOS (`--no-codesign`) | Passed | Passed |
+| Android APK | Passed | Passed |
+
+Linux and Windows require their native host or CI and were not tested on macOS.
+
+The patch applies cleanly with `git apply --check` against Flutter 3.50.0. It was
+not left applied to the active system SDK.
 
 ---
 
@@ -76,6 +92,24 @@ Suggested upstream change:
 - add a Flutter tools test that asserts the option is accepted by `build apk`, `build ios`, `build macos`, `build linux`, and `build windows`.
 
 This is a small, isolated tool change. The alternative is a maintained Flutter fork; the patch is preferable while upstreaming.
+
+Quick upstream script from an empty directory:
+
+```bash
+/path/to/dart_sdk_protector/tool/upstream_flutter_patch.sh \
+  --dir ./flutter --ref 3.50.0
+```
+
+With an existing FVM Flutter checkout, use a git worktree instead of a full
+clone:
+
+```bash
+FR=$(fvm flutter --version --machine | jq -r .flutterRoot)
+/path/to/dart_sdk_protector/tool/upstream_flutter_patch.sh \
+  --existing "$FR" --dir ./flutter-upstream --ref 3.50.0
+```
+
+Step-by-step upstream instructions: [`tool/patches/UPSTREAMING.md`](../tool/patches/UPSTREAMING.md).
 
 ---
 

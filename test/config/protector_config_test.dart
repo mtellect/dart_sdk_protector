@@ -40,6 +40,16 @@ entrypoint: lib/test_sdk.dart
     });
   });
 
+  test('parses symbol renaming protection option', () {
+    const yaml = '''
+name: test_sdk
+protection:
+  rename_internal_symbols: true
+''';
+    final config = ProtectorConfig.fromYamlString(yaml);
+    expect(config.protection.renameInternalSymbols, isTrue);
+  });
+
   test('parses licensing configuration', () {
     const yaml = '''
 name: test_sdk

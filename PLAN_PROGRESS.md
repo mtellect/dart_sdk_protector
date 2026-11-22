@@ -2,6 +2,7 @@
 
 - **Status:** Phases 0–6 Completed (Phase 6 research/prototype); next: upstream or advanced implementation
 - **Last Updated:** 2026-11-22
+- **Test suite:** `dart analyze` — No issues found | `dart test` — 60/60 passed
 - **Master Specification:** [SPECS.md](./SPECS.md)
 - **Detailed Milestones & Architecture:** [PLANS.md](./PLANS.md)
 - **Technical & Operational Constraints:** [CONSTRAINTS.md](./CONSTRAINTS.md)
@@ -19,7 +20,7 @@
 | **M3** | Consumer Integration | **DONE** | `app init` / `app build`, resolver, import guard, starter shim, Android/Gradle + Xcode/desktop wiring, AOT proof. 50 tests passing. |
 | **M4** | Licensing Extensibility | **DONE** | Dependency-free `LicenseGate`, signed-token client/server example, revocation, offline grace, docs. 52 core tests + 3 example tests passing. |
 | **M5** | Distribution, DX & Hardening | **DONE** | `publish`, JSON/CI output, private registry preflight, reproducibility, docs, and CI workflow. 56 core tests + 3 licensing tests. |
-| **M6** | Seamless Toolchain Research | **RESEARCH DONE** | Flutter tool patch proposal, `--stock-build`, AOT/web/pure-Dart decisions. 57 core tests + 3 licensing tests. |
+| **M6** | Seamless Toolchain Research | **RESEARCH DONE** | Flutter tool patch proposal, `--stock-build`, AOT/web/pure-Dart decisions. 59 core tests + 3 licensing tests. |
 
 ---
 
@@ -79,7 +80,7 @@
 - [x] **5.2 Protection options:**
   - Source text is stripped and verified by scanning the kernel for complete source-file contents.
   - Debug symbols and debug metadata are disabled.
-  - Kernel symbol renaming and string-literal protection investigated; documented in [docs/protection.md](./docs/protection.md).
+  - Kernel AST symbol renaming implemented with vendored `package:kernel`; string-literal protection documented in [docs/protection.md](./docs/protection.md).
 - [x] **5.3 Package assembly:**
   - Atomic staging directory and dist replacement.
   - Public stubs, kernel artifact, manifest, API metadata, checksums, pubspec, and docs.
@@ -104,7 +105,7 @@
 - The vendor package is now produced with a single `dart_sdk_protector build` command.
 - Packages can be verified without consumer integration: `dart_sdk_protector verify --package dist`.
 - Dependency-drift validation is deferred to the consumer integration phase, where the consumer package graph is available.
-- Kernel symbol renaming remains future hardening work; `--obfuscate` currently applies at `gen_snapshot` time in the consumer build.
+- Kernel AST symbol renaming is implemented; string-literal protection remains future hardening work. `--obfuscate` also applies at `gen_snapshot` time in the consumer build.
 
 ---
 
@@ -218,7 +219,22 @@
   - Updated roadmap.
 
 ### Phase 6 completion notes
-- Root suite: 57 tests passing. Licensing example: 3 tests passing.
+- Root suite: 59 tests passing. Licensing example: 3 tests passing.
 - The Flutter patch is a proposal; it was not applied to the active system SDK.
 - True independently linkable AOT libraries remain a compiler/VM/engine research project.
 - Next step is upstreaming the Flutter tool option or maintaining a small fork.
+
+---
+
+### Beta 0.0.1 — Upstream, Hardening, and Vendor Distribution
+- [x] Flutter tool patch proposal and `--stock-build`.
+- [x] Kernel AST symbol renaming with vendored `package:kernel`.
+- [x] Regression test verifying public names remain and internal names are renamed.
+- [x] Vendor CI/private-registry workflow template.
+- [ ] Upstream Flutter patch accepted.
+- [x] Full kernel AST transformer.
+- [ ] String-literal protection.
+- [ ] Exercise the vendor workflow against a real private registry.
+- [ ] Verify the patched stock build on all supported Flutter targets.
+
+See [docs/beta-0.0.1.md](./docs/beta-0.0.1.md).

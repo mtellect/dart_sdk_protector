@@ -1,0 +1,28 @@
+{
+  "roots": [
+    "kernel"
+  ],
+  "packages": [
+    {
+      "name": "kernel",
+      "version": "0.0.0",
+      "dependencies": [
+        "_fe_analyzer_shared"
+      ],
+      "devDependencies": []
+    },
+    {
+      "name": "_fe_analyzer_shared",
+      "version": "111.0.0",
+      "dependencies": [
+        "meta"
+      ]
+    },
+    {
+      "name": "meta",
+      "version": "1.19.0",
+      "dependencies": []
+    }
+  ],
+  "configVersion": 1
+}

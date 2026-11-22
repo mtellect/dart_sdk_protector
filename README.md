@@ -108,9 +108,11 @@ Dart SDK Protector adheres strictly to intellectual honesty regarding security:
 The toolchain is implemented and verified:
 
 - `dart analyze`: clean
-- `dart test`: 57 core tests passing
+- `dart test`: 59 core tests passing
 - licensing example: 3 tests passing
 - protected AOT kernel and `gen_snapshot` proof completed
+
+Beta 0.0.1 productization is in progress: [docs/beta-0.0.1.md](./docs/beta-0.0.1.md).
 
 Current status and progress: [PLAN_PROGRESS.md](./PLAN_PROGRESS.md). Implementation plan: [PLANS.md](./PLANS.md). Next steps: [docs/roadmap.md](./docs/roadmap.md).
 
@@ -154,6 +156,7 @@ The written guides live in [`docs/`](./docs). Runnable examples live under [`exa
 | [Examples](./examples/README.md) | Vendor, consumer, server-side, and licensing examples |
 | [Project status](./PLAN_PROGRESS.md) | Current status and progress log |
 | [Implementation plan](./PLANS.md) | Milestones, architecture, and phases |
+| [Beta 0.0.1 milestone](./docs/beta-0.0.1.md) | Upstream, symbol hardening, and vendor distribution |
 | [Roadmap](./docs/roadmap.md) | Completed milestones and next steps |
 | [Repository structure](./docs/repository-structure.md) | Source, docs, examples, and test fixture layout |
 | [Specification](./SPECS.md) | Product and technical specification |
@@ -168,6 +171,7 @@ The written guides live in [`docs/`](./docs). Runnable examples live under [`exa
 | [Versioning](./docs/versioning.md) | Kernel, manifest, API, and signing compatibility |
 | [CI](./docs/ci.md) | CI workflow and JSON output |
 | [Stock-build integration](./docs/stock-build-integration.md) | Flutter tool patch proposal and `--stock-build` |
+| [Plugin SDK support](./docs/plugin-sdks.md) | Plugin-aware packaging, native boundaries, and binding choices |
 | [AOT research](./docs/aot-independent-libraries.md) | Why independent AOT libraries are a no-go today |
 | [Web strategy](./docs/web-strategy.md) | Why web is out of scope for kernel artifacts |
 | [Pure Dart strategy](./docs/pure-dart-strategy.md) | Future pure-Dart AOT track |

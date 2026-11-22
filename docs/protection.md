@@ -55,21 +55,55 @@ Consumers therefore must not treat the kernel as unreadable. The security bounda
 
 ---
 
-## 3. Symbol Renaming Investigation
+## 3. Kernel AST Symbol Renaming
 
-The installed frontend server does not expose a general-purpose kernel symbol-renaming flag.
+The vendor build supports optional kernel AST symbol renaming:
 
-- `gen_snapshot --obfuscate` renames identifiers when producing the final AOT application.
-- That obfuscation happens in the consumer's release build, after the vendor kernel is linked.
-- `--save-obfuscation-map` is a `gen_snapshot` option and is not a vendor-side kernel-protection step.
-- The vendor build currently disables debug symbol emission, but it does not rename public or private kernel symbols.
+```yaml
+protection:
+  rename_internal_symbols: true
+```
 
-Adding kernel-level renaming would require either:
+or:
 
-1. a post-processing kernel transformer that rewrites private/internal symbols while preserving public API names; or
-2. a Dart compiler/frontend-server feature.
+```bash
+dart_sdk_protector build --rename-symbols
+```
 
-This remains future hardening work. Public API names cannot be renamed because consumer source and stubs reference them.
+What it does:
+
+- loads the compiled `.dill` with a vendored `package:kernel`;
+- builds the public API keep set from the generated API metadata;
+- renames internal classes, private members, and safe internal members in
+  vendor libraries only;
+- rewrites dynamic invocation names that refer to renamed members;
+- recomputes kernel canonical names and serializes a new `.dill`;
+- writes a map to `.dart_tool/dart_sdk_protector/symbol_map.json`.
+
+The transformer skips:
+
+- public API names;
+- declarations in `dart:*` and dependency packages;
+- members that override external interfaces;
+- constructors, setters, operators, factories, enum constants, and external
+  native members;
+- string literals;
+- source URIs and source text.
+
+Current limits:
+
+- not encryption;
+- string literals remain inspectable;
+- public API names cannot be renamed;
+- kernel API compatibility is tied to the Dart SDK version;
+- external interface and native symbol names must never be renamed.
+
+The fixture verifies that `SecretLogic`, `heavyAlgorithm`, and `obfuscatedHash`
+are renamed while `MySDK` and `processData` remain, and the consumer AOT pipeline
+still succeeds. Details: [kernel-ast-transformer.md](./kernel-ast-transformer.md).
+
+`gen_snapshot --obfuscate` remains a separate consumer-release step for the final
+AOT application.
 
 ---
 
@@ -91,7 +125,6 @@ The build disables debug symbol and debug metadata emission. A kernel can still 
 
 ## 6. Recommended Next Steps
 
-- Add an optional kernel transformer for private symbol renaming.
 - Add an artifact integrity signature and pin the public key in consumer verification.
 - Evaluate AOT `--obfuscate` in the consumer build shim and record the resulting obfuscation map if the vendor needs crash symbolication.
 - Keep sensitive logic and entitlement decisions server-side.

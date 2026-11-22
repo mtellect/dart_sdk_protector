@@ -40,6 +40,11 @@ class BuildCommand extends Command<int> {
       defaultsTo: false,
       help: 'Treat public API warnings as errors.',
     );
+    argParser.addFlag(
+      'rename-symbols',
+      negatable: false,
+      help: 'Experimentally rename private/internal kernel symbols while preserving public API names.',
+    );
     argParser.addOption(
       'signing-key',
       help: 'Ed25519 private key file (base64 or hex). Enables signing for this build.',
@@ -80,6 +85,12 @@ class BuildCommand extends Command<int> {
       logger.warn(
         'No LICENSE file found in the vendor project. A private registry may '
         'accept the package, but pub.dev publishing requires a LICENSE.',
+      );
+    }
+
+    if (argResults?['rename-symbols'] as bool? ?? false) {
+      config = config.copyWith(
+        protection: config.protection.copyWith(renameInternalSymbols: true),
       );
     }
 
@@ -129,6 +140,7 @@ class BuildCommand extends Command<int> {
     logger.info('  API hash:       ${result.manifest.publicApiHash}');
     logger.info('  Files tracked:  ${result.checksums.files.length}');
     logger.info('  Signed:         ${result.signed ? 'yes' : 'no'}');
+    logger.info('  Renamed symbols: ${result.symbolRenames.length}');
 
     if (logger.level == LogLevel.verbose &&
         result.compileResult.compilerOutput.trim().isNotEmpty) {

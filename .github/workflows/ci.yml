@@ -22,6 +22,15 @@ jobs:
         working-directory: test/fixtures/protected_sdk/vendor
         run: flutter pub get
 
+      - name: Plugin SDK fixture dependencies
+        working-directory: test/fixtures/plugin_sdk/vendor
+        run: flutter pub get
+
+      - name: Validate Flutter tool patch
+        run: |
+          FR="${FLUTTER_ROOT:-$(dirname "$(dirname "$(readlink -f "$(command -v flutter)")")")}"
+          git -C "$FR" apply --check "$PWD/tool/patches/flutter-3.50-protected-sdk-build.patch"
+
       - name: Analyze
         run: dart analyze
 

@@ -15,7 +15,8 @@
 - Gates 0A, 0B, 0C, and 0D all passed.
 - Two-phase AOT compilation and kernel modular concatenation validated on Dart 3.14.0 / Flutter 3.50.0.
 - Machine code artifacts (`App.dylib` and `libapp.so`) successfully produced by `gen_snapshot`.
-- Ready to proceed with Phase 1: Public API Extraction.
+- Phases 1–6 fully implemented; 60/60 tests passing; `dart analyze` clean.
+- Next: upstream the Flutter tool patch or proceed to string-literal protection.
 
 ---
 
@@ -218,76 +219,76 @@ If Gate 0A or 0B fails, stop and document why. Do not proceed to Phase 2 with an
 
 ### 5.1 Compiler integration
 
-- [ ] Locate the Flutter patched SDK and frontend server for the active toolchain.
-- [ ] Validate Dart/Flutter versions.
-- [ ] Generate the implementation compile entrypoint.
-- [ ] Compile with the proven Phase 0 strategy.
-- [ ] Disable source embedding.
-- [ ] Capture compiler diagnostics.
-- [ ] Support multiple targets where applicable.
-- [ ] Record compile metadata and hashes.
-- [ ] Make the compiler step testable without Flutter where possible.
+- [x] Locate the Flutter patched SDK and frontend server for the active toolchain.
+- [x] Validate Dart/Flutter versions.
+- [x] Generate the implementation compile entrypoint.
+- [x] Compile with the proven Phase 0 strategy.
+- [x] Disable source embedding.
+- [x] Capture compiler diagnostics.
+- [x] Support multiple targets where applicable.
+- [x] Record compile metadata and hashes.
+- [x] Make the compiler step testable without Flutter where possible.
 
 ### 5.2 Protection options
 
-- [ ] Strip source text.
-- [ ] Strip or separate debug information where supported.
-- [ ] Investigate kernel symbol renaming.
-- [ ] Investigate string-literal protection.
-- [ ] Ensure no original source paths leak into metadata.
-- [ ] Define what "no original source" means for the artifact.
+- [x] Strip source text.
+- [x] Strip or separate debug information where supported.
+- [x] Kernel AST symbol renaming.
+- [ ] Investigate string-literal protection (deferred).
+- [x] Ensure no original source paths leak into metadata.
+- [x] Define what "no original source" means for the artifact.
 
 ### 5.3 Package assembly
 
-- [ ] Generate the dist directory layout.
-- [ ] Copy public stubs into `lib/`.
-- [ ] Write the kernel artifact into `kernel/<target>/`.
-- [ ] Write `metadata/sdk_manifest.json`.
-- [ ] Write `metadata/api.json`.
-- [ ] Write `metadata/checksums.json`.
-- [ ] Copy or generate `pubspec.yaml` with dependency metadata.
-- [ ] Include README, LICENSE, and CHANGELOG where configured.
-- [ ] Exclude all vendor implementation source.
-- [ ] Validate the resulting package with a leak scan.
+- [x] Generate the dist directory layout.
+- [x] Copy public stubs into `lib/`.
+- [x] Write the kernel artifact into `kernel/<target>/`.
+- [x] Write `metadata/sdk_manifest.json`.
+- [x] Write `metadata/api.json`.
+- [x] Write `metadata/checksums.json`.
+- [x] Copy or generate `pubspec.yaml` with dependency metadata.
+- [x] Include README, LICENSE, and CHANGELOG where configured.
+- [x] Exclude all vendor implementation source.
+- [x] Validate the resulting package with a leak scan.
 
 ### 5.4 Manifest and signing
 
-- [ ] Define manifest schema versioning.
-- [ ] Include Dart/Flutter constraints.
-- [ ] Include target list.
-- [ ] Include artifact checksums.
-- [ ] Include public API hash.
-- [ ] Include dependency constraints.
-- [ ] Include licensing mode.
-- [ ] Add optional Ed25519 signing.
-- [ ] Add key ID and public-key metadata.
-- [ ] Add `verify` command for checksums and signatures.
+- [x] Define manifest schema versioning.
+- [x] Include Dart/Flutter constraints.
+- [x] Include target list.
+- [x] Include artifact checksums.
+- [x] Include public API hash.
+- [x] Include dependency constraints.
+- [x] Include licensing mode.
+- [x] Add optional Ed25519 signing.
+- [x] Add key ID and public-key metadata.
+- [x] Add `verify` command for checksums and signatures.
 
 ### 5.5 Compatibility checks
 
-- [ ] Reject unsupported targets.
-- [ ] Reject incompatible Dart/Flutter versions.
-- [ ] Reject dependency mismatches where detectable.
-- [ ] Provide actionable error messages.
-- [ ] Add a strict API compatibility mode.
+- [x] Reject unsupported targets.
+- [x] Reject incompatible Dart/Flutter versions.
+- [x] Reject dependency mismatches where detectable.
+- [x] Provide actionable error messages.
+- [x] Add a strict API compatibility mode.
 
 ### 5.6 Tests
 
-- [ ] Golden test for dist layout.
-- [ ] Test that private source is absent.
-- [ ] Test that kernel contains no embedded source text.
-- [ ] Test manifest generation.
-- [ ] Test checksum and signature validation.
-- [ ] Test version mismatch errors.
-- [ ] Test a sample SDK end to end.
+- [x] Golden test for dist layout.
+- [x] Test that private source is absent.
+- [x] Test that kernel contains no embedded source text.
+- [x] Test manifest generation.
+- [x] Test checksum and signature validation.
+- [x] Test version mismatch errors.
+- [x] Test a sample SDK end to end.
 
 ### 5.7 Phase 2 deliverables
 
-- [ ] Working `build` command.
-- [ ] Protected package layout.
-- [ ] Manifest and checksums.
-- [ ] `verify` command.
-- [ ] Compiler and packaging tests.
+- [x] Working `build` command.
+- [x] Protected package layout.
+- [x] Manifest and checksums.
+- [x] `verify` command.
+- [x] Compiler and packaging tests.
 
 ---
 
@@ -442,7 +443,7 @@ If Gate 0A or 0B fails, stop and document why. Do not proceed to Phase 2 with an
 
 - [x] Ed25519 signing and verification.
 - [x] Checksums for every artifact.
-- [ ] Optional symbol renaming (deferred).
+- [x] Optional kernel AST symbol renaming.
 - [ ] Optional string-literal protection (deferred).
 - [x] Source-leak scanner in CI.
 - [x] Reproducible manifest timestamps via `SOURCE_DATE_EPOCH`.
@@ -665,20 +666,23 @@ dart_sdk_protector/
 - [x] Compared approach with Shorebird.
 - [x] Wrote `SPECS.md`.
 - [x] Wrote `PLANS.md`.
-- [ ] Phase 0 spike start.
+- [x] Phase 0 spike start.
+- [x] Phases 1–6 fully implemented.
+- [x] 60/60 tests passing (`dart test`).
+- [x] `dart analyze` — No issues found.
 
 ---
 
 ## 15. Definition of Done for the MVP
 
-- [ ] Vendor can run `init` and `build`.
-- [ ] Public API stubs are generated.
-- [ ] Implementation compiles to a kernel module.
-- [ ] Protected package contains no original implementation source.
-- [ ] Manifest, checksums, and compatibility checks work.
-- [ ] Consumer can integrate the package.
-- [ ] Consumer release build runs on the primary target.
-- [ ] Internal SDK libraries are not importable through the supported workflow.
-- [ ] `dart analyze` and `dart test` pass.
-- [ ] Documentation and a working example exist.
-- [ ] Security limitations are documented honestly.
+- [x] Vendor can run `init` and `build`.
+- [x] Public API stubs are generated.
+- [x] Implementation compiles to a kernel module.
+- [x] Protected package contains no original implementation source.
+- [x] Manifest, checksums, and compatibility checks work.
+- [x] Consumer can integrate the package.
+- [x] Consumer release build runs on the primary target.
+- [x] Internal SDK libraries are not importable through the supported workflow.
+- [x] `dart analyze` and `dart test` pass.
+- [x] Documentation and a working example exist.
+- [x] Security limitations are documented honestly.

@@ -1,0 +1,90 @@
+name: Protected SDK Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+env:
+  PROTECTOR_SOURCE_PATH: ${{ secrets.PROTECTOR_SOURCE_PATH }}
+  PRIVATE_REGISTRY_URL: ${{ secrets.PRIVATE_REGISTRY_URL }}
+  PRIVATE_REGISTRY_TOKEN: ${{ secrets.PRIVATE_REGISTRY_TOKEN }}
+  SIGNING_PRIVATE_KEY: ${{ secrets.SIGNING_PRIVATE_KEY }}
+  SIGNING_PUBLIC_KEY: ${{ secrets.SIGNING_PUBLIC_KEY }}
+  SIGNING_KEY_ID: vendor-key-1
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        flutter-version:
+          - '3.50.0'
+          # Add each supported stable line. Publish a distinct package version
+          # for incompatible Dart kernel versions.
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ matrix.flutter-version }}
+          channel: stable
+          cache: true
+
+      - name: Install dart_sdk_protector
+        run: |
+          if [ -n "${PROTECTOR_SOURCE_PATH:-}" ]; then
+            dart pub global activate --source path "$PROTECTOR_SOURCE_PATH"
+          else
+            dart pub global activate dart_sdk_protector
+          fi
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+
+      - name: Configure registry token
+        if: env.PRIVATE_REGISTRY_TOKEN != ''
+        run: |
+          printf '%s' "$PRIVATE_REGISTRY_TOKEN" | \
+            dart pub token add "$PRIVATE_REGISTRY_URL"
+
+      - name: Write signing keys
+        run: |
+          mkdir -p .secrets
+          printf '%s' "$SIGNING_PRIVATE_KEY" > .secrets/signing.key
+          printf '%s' "$SIGNING_PUBLIC_KEY" > .secrets/signing.pub
+
+      - name: Set reproducible timestamp
+        run: |
+          echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+
+      - name: Build protected SDK
+        run: |
+          dart_sdk_protector build \
+            --config protector.yaml \
+            --signing-key .secrets/signing.key \
+            --signing-key-id "$SIGNING_KEY_ID" \
+            --rename-symbols
+
+      - name: Verify protected SDK
+        run: |
+          dart_sdk_protector verify \
+            --package dist \
+            --strict \
+            --require-signature \
+            --public-key .secrets/signing.pub
+
+      - name: Publish protected SDK
+        run: |
+          dart_sdk_protector publish \
+            --config protector.yaml \
+            --force \
+            --server "$PRIVATE_REGISTRY_URL" \
+            --require-signature \
+            --public-key .secrets/signing.pub
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: protected-sdk-flutter-${{ matrix.flutter-version }}
+          path: dist/

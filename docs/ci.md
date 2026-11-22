@@ -39,4 +39,6 @@ dart_sdk_protector publish --config protector.yaml --force \
   --server "$PRIVATE_REGISTRY_URL"
 ```
 
+A full vendor workflow template is available at [`examples/vendor_ci/`](../examples/vendor_ci/README.md). Registry credentials are covered in [private-registry.md](./private-registry.md).
+
 Use `SOURCE_DATE_EPOCH` and a stable signing key for reproducible, verifiable artifacts.

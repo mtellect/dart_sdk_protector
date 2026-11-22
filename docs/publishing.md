@@ -54,3 +54,5 @@ dart_sdk_protector publish --config protector.yaml --force \
 ```
 
 Publishing unsigned packages is allowed by the tool but produces a warning. Missing `LICENSE` is a preflight error.
+
+Registry-specific credential setup: [private-registry.md](./private-registry.md).

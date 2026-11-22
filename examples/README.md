@@ -8,6 +8,7 @@ Runnable reference projects for the protected SDK workflow.
 | [`consumer_app`](./consumer_app) | Flutter app consuming the protected SDK | [README](./consumer_app/README.md) |
 | [`server_side_sdk`](./server_side_sdk) | Thin protected client with heavy logic on the vendor server | [README](./server_side_sdk/README.md) |
 | [`licensing`](./licensing) | Optional signed-token license client/server | [README](./licensing) and [docs/licensing.md](../docs/licensing.md) |
+| [`vendor_ci`](./vendor_ci) | Vendor release workflow for a private registry | [README](./vendor_ci/README.md) |
 
 ## Suggested order
 

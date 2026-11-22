@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "name": "plugin_sdk",
+  "version": "1.0.0",
+  "description": "A protected Flutter plugin fixture with native platform code.",
+  "format": "dart-kernel-module",
+  "api_version": 1,
+  "targets": [
+    "flutter"
+  ],
+  "dart_sdk": ">=3.14.0 <4.0.0",
+  "flutter_sdk": ">=3.50.0",
+  "artifacts": [
+    {
+      "target": "flutter",
+      "type": "kernel",
+      "path": "kernel/flutter/plugin_sdk.dill",
+      "sha256": "cfe7a1ce22f98b48f011a88477e8a5c9396cfe36c84534008e9b4bcd911ed1d7",
+      "byte_size": 6446176,
+      "source_embedded": false
+    }
+  ],
+  "public_api": {
+    "path": "metadata/api.json",
+    "hash": "332e2b9b01af2fd935fe5623dc33ea913fb41076c2523f255be5d8bddff48309"
+  },
+  "dependencies": {
+    "flutter": {
+      "sdk": "flutter"
+    }
+  },
+  "licensing": {
+    "mode": "none",
+    "validation": "none"
+  },
+  "created_at": "2026-11-22T19:13:10.320950Z"
+}

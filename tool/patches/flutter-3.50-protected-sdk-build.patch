@@ -24,3 +24,53 @@
      BuildInfoOptions.performanceMeasurementFile,
      BuildInfoOptions.analyzeSize,
      BuildInfoOptions.codeSizeDirectory,
+--- a/packages/flutter_tools/test/general.shard/runner/options/build_info_options_bundle_test.dart
++++ b/packages/flutter_tools/test/general.shard/runner/options/build_info_options_bundle_test.dart
+@@ -4,6 +4,7 @@
+ 
+ import 'package:args/command_runner.dart';
+ import 'package:flutter_tools/src/runner/flutter_command.dart';
++import 'package:flutter_tools/src/runner/options/common_options.dart';
+ import 'package:test/test.dart';
+ 
+ class DummyCommand extends FlutterCommand {
+@@ -23,7 +24,39 @@
+   }
+ }
+ 
++class _BundleCommand extends FlutterCommand {
++  _BundleCommand(List<OptionBundle> bundles) {
++    registerOptionBundles(bundles);
++  }
++
++  @override
++  final String name = 'bundle';
++
++  @override
++  final String description = 'A bundle test command';
++
++  @override
++  Future<FlutterCommandResult> runCommand() async {
++    return FlutterCommandResult.success();
++  }
++}
++
+ void main() {
++  test('build option bundles register frontend-server-starter-path', () {
++    for (final bundle in <OptionBundle>[
++      const AndroidBuildOptionsBundle(),
++      const AppleBuildOptionsBundle(),
++      const DesktopBuildOptionsBundle(),
++    ]) {
++      final command = _BundleCommand(<OptionBundle>[bundle]);
++      expect(
++        command.argParser.options.keys,
++        contains('frontend-server-starter-path'),
++        reason: bundle.runtimeType.toString(),
++      );
++    }
++  });
++
+   test('BuildInfoOptionsBundle registers all descriptors successfully', () {
+     final command = DummyCommand();
+     final runner = CommandRunner<void>('test', 'test');

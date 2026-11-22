@@ -1,0 +1,30 @@
+name: plugin_sdk
+entrypoint: lib/plugin_sdk.dart
+output: dist
+
+api:
+  include:
+    - "lib/plugin_sdk.dart"
+  exclude:
+    - "lib/src/**"
+  treat_underscore_as_private: true
+
+protection:
+  strategy: kernel
+  embed_source_text: false
+  strip_debug_metadata: true
+  rename_internal_symbols: true
+
+compatibility:
+  dart_sdk: ">=3.14.0 <4.0.0"
+  flutter_sdk: ">=3.50.0"
+
+distribution:
+  format: protected
+
+signing:
+  enabled: false
+
+licensing:
+  mode: none
+  validation: none

@@ -135,6 +135,7 @@ class PackageVerifier {
 
     _verifyChecksums(packageDirectory, strict, error);
     _verifyPubspec(packageDirectory, manifest, error);
+    _verifyPluginLayout(packageDirectory, error, warning);
     _verifyArtifacts(packageDirectory, manifest, error, warning);
     _verifyApiMetadata(packageDirectory, manifest, error, warning);
     _verifySourceLeaks(packageDirectory, manifest, error);
@@ -216,6 +217,42 @@ class PackageVerifier {
       }
     } catch (e) {
       error('Unable to parse pubspec.yaml: $e');
+    }
+  }
+
+  void _verifyPluginLayout(
+    Directory packageDirectory,
+    void Function(String) error,
+    void Function(String) warning,
+  ) {
+    final pubspecFile = File(p.join(packageDirectory.path, 'pubspec.yaml'));
+    if (!pubspecFile.existsSync()) return;
+
+    try {
+      final doc = loadYaml(pubspecFile.readAsStringSync());
+      if (doc is! Map) return;
+      final flutter = doc['flutter'];
+      if (flutter is! Map) return;
+      final plugin = flutter['plugin'];
+      if (plugin is! Map) return;
+      final platforms = plugin['platforms'];
+      if (platforms is! Map) {
+        warning('flutter.plugin.platforms is missing or invalid.');
+        return;
+      }
+
+      for (final platform in platforms.keys) {
+        final directory = Directory(
+          p.join(packageDirectory.path, platform.toString()),
+        );
+        if (!directory.existsSync()) {
+          error(
+            'Plugin declares platform "$platform" but its directory is missing.',
+          );
+        }
+      }
+    } catch (e) {
+      error('Unable to verify plugin layout: $e');
     }
   }
 
@@ -364,6 +401,11 @@ class PackageVerifier {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
       final relative = p.relative(entity.path, from: packageDirectory.path);
       if (_isIgnored(relative)) continue;
+      if (relative.startsWith('hook${p.separator}')) {
+        // Native-asset hooks execute in the consumer build and are expected
+        // to ship with plugin packages.
+        continue;
+      }
       if (!relative.startsWith('lib${p.separator}')) {
         error('Dart source file outside lib/: $relative');
       }

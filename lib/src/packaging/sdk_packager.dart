@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
@@ -10,6 +12,7 @@ import '../api/stub_generator.dart';
 import '../config/protector_config.dart';
 import '../kernel/kernel_compiler.dart';
 import '../kernel/toolchain_locator.dart';
+import '../protection/kernel_ast_symbol_renamer.dart';
 import '../toolchain/toolchain_compatibility.dart';
 import 'checksums.dart';
 import 'manifest.dart';
@@ -21,6 +24,8 @@ class PackageBuildResult {
   final ChecksumRecord checksums;
   final CompileResult compileResult;
   final bool signed;
+  final bool plugin;
+  final Map<String, String> symbolRenames;
 
   PackageBuildResult({
     required this.distDirectory,
@@ -28,6 +33,8 @@ class PackageBuildResult {
     required this.checksums,
     required this.compileResult,
     required this.signed,
+    required this.symbolRenames,
+    this.plugin = false,
   });
 }
 
@@ -142,7 +149,7 @@ class SdkPackager {
         projectRoot: projectRoot,
         toolchain: toolchain,
       );
-      final compileResult = await compiler.compile(
+      var compileResult = await compiler.compile(
         outputDillPath: compiledKernelFile.path,
         target: target,
       );
@@ -161,9 +168,52 @@ class SdkPackager {
         );
       }
 
-      // 4. Build the distribution pubspec and documentation.
-      _generateDistributionPubspec(stagingDir);
+      var symbolRenames = const <String, String>{};
+      if (config.protection.renameInternalSymbols) {
+        final renamer = KernelAstSymbolRenamer(
+          config: config,
+          projectRoot: projectRoot,
+          publicPackage: publicPackage,
+        );
+        final renamedFile = File('${compileResult.kernelFile.path}.ast.tmp');
+        final renameResult = await renamer.rename(
+          compileResult.kernelFile,
+          renamedFile,
+        );
+        if (renameResult.renamed) {
+          renamedFile.renameSync(compileResult.kernelFile.path);
+          final bytes = compileResult.kernelFile.readAsBytesSync();
+          compileResult = CompileResult(
+            kernelFile: compileResult.kernelFile,
+            sha256Hash: sha256.convert(bytes).toString(),
+            byteSize: bytes.length,
+            compilerOutput: compileResult.compilerOutput,
+          );
+          symbolRenames = renameResult.mapping;
+
+          final mapFile = File(
+            p.join(
+              projectRoot,
+              '.dart_tool',
+              'dart_sdk_protector',
+              'symbol_map.json',
+            ),
+          );
+          mapFile.parent.createSync(recursive: true);
+          mapFile.writeAsStringSync(
+            const JsonEncoder.withIndent('  ').convert(symbolRenames),
+          );
+        } else if (renamedFile.existsSync()) {
+          renamedFile.deleteSync();
+        }
+      }
+
+      // 4. Build the distribution pubspec, documentation, and plugin runtime
+      // files. Plugin platform code is visible by design; only the Dart
+      // implementation is protected.
+      _generateDistributionPubspec(stagingDir, pubspecInfo);
       _copyDocumentationFiles(stagingDir);
+      _copyPluginRuntimeFiles(stagingDir);
 
       // 5. Write the manifest, then optionally sign it.
       var manifest = SdkManifest(
@@ -247,6 +297,8 @@ class SdkPackager {
         checksums: checksums,
         compileResult: finalCompileResult,
         signed: signed,
+        symbolRenames: symbolRenames,
+        plugin: pubspecInfo.isPlugin,
       );
     } catch (_) {
       if (stagingDir.existsSync()) {
@@ -291,24 +343,17 @@ class SdkPackager {
     return p.normalize(relative);
   }
 
-  void _generateDistributionPubspec(Directory distDir) {
-    final pubspecFile = File(p.join(projectRoot, 'pubspec.yaml'));
-    if (!pubspecFile.existsSync()) {
-      throw FormatException('Missing pubspec.yaml in $projectRoot.');
-    }
-
-    final doc = loadYaml(pubspecFile.readAsStringSync()) as Map?;
-    if (doc == null) {
-      throw const FormatException('pubspec.yaml must be a YAML mapping.');
-    }
-
+  void _generateDistributionPubspec(
+    Directory distDir,
+    _PubspecInfo pubspecInfo,
+  ) {
     final out = StringBuffer();
     out.writeln('name: ${config.name}');
-    final description = (doc['description'] as String?)?.trim();
-    if (description != null && description.isNotEmpty) {
+    final description = pubspecInfo.description.trim();
+    if (description.isNotEmpty) {
       out.writeln('description: ${_yamlString(description)}');
     }
-    out.writeln('version: ${doc['version'] ?? '1.0.0'}');
+    out.writeln('version: ${pubspecInfo.version}');
 
     final publishServer = config.distribution.publishServer;
     if (publishServer != null && publishServer.trim().isNotEmpty) {
@@ -323,8 +368,8 @@ class SdkPackager {
       out.writeln('  flutter: ${_yamlString(flutterConstraint)}');
     }
 
-    final rawDeps = doc['dependencies'];
-    if (rawDeps is Map && rawDeps.isNotEmpty) {
+    final rawDeps = pubspecInfo.dependencies;
+    if (rawDeps.isNotEmpty) {
       out.writeln();
       out.writeln('dependencies:');
       for (final entry in rawDeps.entries) {
@@ -332,8 +377,49 @@ class SdkPackager {
       }
     }
 
+    final flutter = pubspecInfo.flutter;
+    if (flutter != null && flutter.isNotEmpty) {
+      out.writeln();
+      out.writeln('flutter:');
+      _writeYamlNode(out, flutter, indent: '  ');
+    }
+
     File(p.join(distDir.path, 'pubspec.yaml'))
         .writeAsStringSync(out.toString());
+  }
+
+  void _writeYamlNode(
+    StringBuffer out,
+    dynamic value, {
+    required String indent,
+  }) {
+    if (value is Map) {
+      for (final entry in value.entries) {
+        final key = entry.key.toString();
+        final child = entry.value;
+        if (child is Map || child is List) {
+          out.writeln('$indent$key:');
+          _writeYamlNode(out, child, indent: '$indent  ');
+        } else {
+          out.writeln('$indent$key: ${_yamlValue(child)}');
+        }
+      }
+      return;
+    }
+
+    if (value is List) {
+      for (final item in value) {
+        if (item is Map || item is List) {
+          out.writeln('$indent-');
+          _writeYamlNode(out, item, indent: '$indent  ');
+        } else {
+          out.writeln('$indent- ${_yamlValue(item)}');
+        }
+      }
+      return;
+    }
+
+    out.writeln('$indent${_yamlValue(value)}');
   }
 
   void _writeDependency(
@@ -369,6 +455,52 @@ class SdkPackager {
         .replaceAll('"', r'\"')
         .replaceAll('\n', r'\n');
     return '"$escaped"';
+  }
+
+  void _copyPluginRuntimeFiles(Directory distDir) {
+    const runtimeDirectories = [
+      'android',
+      'ios',
+      'macos',
+      'linux',
+      'windows',
+      'web',
+      'assets',
+      'fonts',
+      'shaders',
+      'hook',
+    ];
+    const ignoredDirectories = {
+      '.dart_tool',
+      '.git',
+      '.gradle',
+      '.idea',
+      '.symlinks',
+      'Pods',
+      'build',
+      'DerivedData',
+      'node_modules',
+    };
+
+    for (final name in runtimeDirectories) {
+      final source = Directory(p.join(projectRoot, name));
+      if (!source.existsSync()) continue;
+      final target = Directory(p.join(distDir.path, name));
+      target.createSync(recursive: true);
+
+      for (final entity in source.listSync(recursive: true)) {
+        final relative = p.relative(entity.path, from: source.path);
+        final segments = p.split(relative);
+        if (segments.any(ignoredDirectories.contains)) continue;
+        if (entity is Directory) {
+          Directory(p.join(target.path, relative)).createSync(recursive: true);
+        } else if (entity is File) {
+          final destination = File(p.join(target.path, relative));
+          destination.parent.createSync(recursive: true);
+          entity.copySync(destination.path);
+        }
+      }
+    }
   }
 
   void _copyDocumentationFiles(Directory distDir) {
@@ -414,12 +546,21 @@ class SdkPackager {
     final deps = rawDeps.map(
       (k, v) => MapEntry(k.toString(), _normalizeYaml(v)),
     );
+    final rawFlutter = doc['flutter'];
+    final flutter = rawFlutter is Map
+        ? Map<String, dynamic>.from(_normalizeYaml(rawFlutter) as Map)
+        : null;
+    final plugin = flutter?['plugin'];
+    final platforms = plugin is Map ? plugin['platforms'] : null;
+    final isPlugin = platforms is Map && platforms.isNotEmpty;
 
     return _PubspecInfo(
       name: name.trim(),
       version: version,
       description: description,
       dependencies: deps,
+      flutter: flutter,
+      isPlugin: isPlugin,
     );
   }
 
@@ -466,11 +607,15 @@ class _PubspecInfo {
   final String version;
   final String description;
   final Map<String, dynamic> dependencies;
+  final Map<String, dynamic>? flutter;
+  final bool isPlugin;
 
   _PubspecInfo({
     required this.name,
     required this.version,
     required this.description,
     required this.dependencies,
+    this.flutter,
+    this.isPlugin = false,
   });
 }

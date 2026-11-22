@@ -22,6 +22,9 @@ class PublicApiPackage {
 class PublicLibrary {
   final String uri;
   final String? docComment;
+  final Set<String>? requiredImports;
+  /// Library URI -> shown names for re-exported external declarations.
+  final Map<String, Set<String>>? requiredExports;
   final List<PublicClass> classes;
   final List<PublicEnum> enums;
   final List<PublicExtension> extensions;
@@ -33,6 +36,8 @@ class PublicLibrary {
   PublicLibrary({
     required this.uri,
     this.docComment,
+    this.requiredImports,
+    this.requiredExports,
     required this.classes,
     required this.enums,
     required this.extensions,
@@ -46,6 +51,13 @@ class PublicLibrary {
     return {
       'uri': uri,
       if (docComment != null) 'doc': docComment,
+      if (requiredImports != null && requiredImports!.isNotEmpty)
+        'required_imports': (requiredImports!.toList()..sort()),
+      if (requiredExports != null && requiredExports!.isNotEmpty)
+        'required_exports': {
+          for (final uri in (requiredExports!.keys.toList()..sort()))
+            uri: (requiredExports![uri]!.toList()..sort()),
+        },
       'classes': classes.map((c) => c.toJson()).toList(),
       'enums': enums.map((e) => e.toJson()).toList(),
       'extensions': extensions.map((e) => e.toJson()).toList(),
@@ -304,10 +316,7 @@ class PublicTypeDef {
   });
 
   Map<String, dynamic> toJson() {
-    return {
-      'name': name,
-      'definition': definition,
-    };
+    return {'name': name, 'definition': definition};
   }
 }
 

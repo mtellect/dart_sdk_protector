@@ -1,0 +1,34 @@
+name: my_proprietary_sdk
+entrypoint: lib/my_sdk.dart
+output: dist
+
+api:
+  include:
+    - "lib/my_sdk.dart"
+  exclude:
+    - "lib/src/internal/**"
+  treat_underscore_as_private: true
+
+protection:
+  strategy: kernel
+  embed_source_text: false
+  strip_debug_metadata: true
+  rename_internal_symbols: false
+
+compatibility:
+  dart_sdk: ">=3.14.0 <4.0.0"
+  flutter_sdk: ">=3.50.0"
+
+distribution:
+  format: protected
+  publish_server: https://packages.example.com
+
+signing:
+  enabled: true
+  key_id: vendor-key-1
+  private_key: ""
+  public_key: ""
+
+licensing:
+  mode: vendor-defined
+  validation: remote

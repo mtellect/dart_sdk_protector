@@ -33,10 +33,11 @@ To maintain intellectual honesty, prevent security theater, and ensure sound eng
   Sensitive business logic, high-value proprietary algorithms, or authorization checks that cannot tolerate any reverse engineering must be enforced on a vendor-controlled server backend.
 
 ### 2.3 Obfuscation Capabilities
-* The vendor build strips source text and debug metadata, but it does **not** currently rename kernel symbols. Private names and string literals remain inspectable in the `.dill`.
-* The consumer can pass `--obfuscate` and `--split-debug-info` to Flutter's release build. `gen_snapshot` then renames symbols in the final AOT application and writes an obfuscation map.
-* Public API symbols declared in the stubs cannot be mangled, as consumer source code must reference them by name.
-* Kernel-level private-symbol renaming is future hardening work; see [docs/protection.md](./docs/protection.md).
+* The vendor build strips source text and debug metadata.
+* Optional kernel AST symbol renaming (`protection.rename_internal_symbols` or `--rename-symbols`) renames internal classes and private/internal members in vendor libraries. Public API names and external interfaces are preserved; dependency libraries, constructors, setters, operators, enums, and string literals are skipped.
+* String literals remain inspectable in the `.dill` even with symbol renaming.
+* The consumer can pass `--obfuscate` and `--split-debug-info` to Flutter's release build. `gen_snapshot` then renames symbols in the final AOT application.
+* The full kernel AST transformer is implemented in the toolchain; see [docs/kernel-ast-transformer.md](./docs/kernel-ast-transformer.md).
 
 ---
 
@@ -105,7 +106,7 @@ To maintain intellectual honesty, prevent security theater, and ensure sound eng
 
 | Category | Constraint | Impact | Mitigation / Strategy |
 | :--- | :--- | :--- | :--- |
-| **Security** | Bytecode decompilability | Algorithms hidden, but signatures/strings inspectable | Avoid storing raw keys; use `gen_snapshot --obfuscate` in consumer release builds; kernel symbol renaming is deferred. |
+| **Security** | Bytecode decompilability | Algorithms hidden, but signatures/strings inspectable | Avoid storing raw keys; use optional kernel symbol renaming and `gen_snapshot --obfuscate`; strings remain inspectable. |
 | **Security** | Advisory client checks | Client-side license gates can be patched by attackers | Critical authorizations must be verified server-side. |
 | **Toolchain** | Kernel format versioning | `.dill` binary incompatibilities across Dart versions | Vendor must build artifact matrices per supported Dart SDK. |
 | **Toolchain** | Transitive dependency drift | Incompatible major versions of shared packages break linking | Vendor minimizes external public package dependencies. |
@@ -125,7 +126,7 @@ This section maps every normative constraint to the current implementation or ac
 | Source text removal | Implemented | `--no-embed-source-text`; source-content scan in `build` | Keep source-embedding opt-in prohibited in production |
 | Kernel decompilability | Accepted | Security model and [docs/protection.md](./docs/protection.md) | Do not claim native-framework secrecy |
 | Client-side licensing is advisory | Implemented/documented | `LicenseGate` contract; [docs/licensing.md](./docs/licensing.md) | Enforce sensitive checks server-side |
-| Symbol renaming | Partial | Consumer `--obfuscate`; documented limitation | Kernel-level transformer (future) |
+| Symbol renaming | Implemented | Optional `--rename-symbols`; kernel AST, public API keep set | String-literal protection |
 | Kernel version lock-in | Implemented | Manifest Dart/Flutter constraints; compatibility checks | Vendor CI matrix across supported Flutter versions |
 | Transitive dependency drift | Implemented | Publish preflight lock checks; consumer resolver checks | Minimize public dependencies; test dependency upgrades |
 | `--import-dill` / `--aot` incompatibility | Implemented | Two-phase starter in `app build` | Keep tested against new Flutter releases |
