@@ -14,7 +14,8 @@ distribution workflow.
 - [x] `app build --stock-build` for patched Flutter.
 - [x] Upstream PR opened: https://github.com/flutter/flutter/pull/197161
 - [ ] Upstream PR accepted.
-- [ ] Verify on all supported Flutter build targets.
+- [x] Verified locally on macOS, iOS, and Android with and without `--stock-build`.
+- [ ] Verify Linux and Windows on their native hosts/CI (not buildable from macOS).
 
 Patch details: [stock-build-integration.md](./stock-build-integration.md).
 

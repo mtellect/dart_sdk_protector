@@ -1,7 +1,7 @@
 # Stock-Build Integration Proposal
 
 - **Phase:** 6
-- **Status:** Prototype patch, not applied to the system Flutter SDK
+- **Status:** Patch validated locally on Flutter 3.50.0; not applied to the system SDK
 - **Patch:** [`tool/patches/flutter-3.50-protected-sdk-build.patch`](../tool/patches/flutter-3.50-protected-sdk-build.patch)
 - **Tested against:** Flutter 3.50.0
 
@@ -65,15 +65,21 @@ dart_sdk_protector app build --stock-build -- flutter build apk --release
 
 ---
 
-## 3. Verification Plan
+## 3. Verification
 
-1. Apply the patch to a disposable Flutter 3.50 checkout.
-2. Run `flutter build macos --release --frontend-server-starter-path=<starter>`.
-3. Confirm `kernel_snapshot_program` uses the starter and generates an app.dill containing the vendor implementation.
-4. Repeat for Android and one desktop target.
-5. Run the existing consumer tests without the Gradle/environment fallbacks.
+Validated on Flutter 3.50.0 with the patch applied temporarily and then
+reverted:
 
-The patch has been checked with `git apply --check` against Flutter 3.50.0. It has not been applied to the active system SDK.
+| Target | Default `app build` | `--stock-build` |
+| --- | --- | --- |
+| macOS | Passed | Passed |
+| iOS (`--no-codesign`) | Passed | Passed |
+| Android APK | Passed | Passed |
+
+Linux and Windows require their native host or CI and were not tested on macOS.
+
+The patch applies cleanly with `git apply --check` against Flutter 3.50.0. It was
+not left applied to the active system SDK.
 
 ---
 
