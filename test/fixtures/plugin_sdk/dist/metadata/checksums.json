@@ -1,0 +1,28 @@
+{
+  "algorithm": "sha256",
+  "files": {
+    "LICENSE": "adc37366f403835c1470ab2df93d3837d4719372fc1ef8593d922e06f033f8b2",
+    "README.md": "f1158d4976339c27ad17fa9b8b0b78d08397129f07b53329811a461833303e3d",
+    "android/build.gradle.kts": "39d0afe8dff545f191a797b1aca9e55c457d63fcaa5eb7e6138b0078f15d619c",
+    "android/settings.gradle.kts": "29d43d088f80688b799c212001661e2b7ab97c1c10c25fdeb0eb9783b1736c1d",
+    "android/src/main/AndroidManifest.xml": "67479bba7cbe035b53dd87969a222ff1da32896ecce11a4b8b605826c1bad703",
+    "android/src/main/jni/plugin_sdk_jni.cpp": "dc7cea5ab9d78cdde95b0b20868e5a4483a952cb9ee725b30b926109a0beef80",
+    "android/src/main/kotlin/com/example/plugin_sdk/BatteryApi.g.kt": "12d7f7d1c30cf32fe44eeb72ba231508e9cf50df4acea8a93547b6f8fe19b4b7",
+    "android/src/main/kotlin/com/example/plugin_sdk/BatteryApiImpl.kt": "4ac3d5526d33b649f450fc5ca91b28e25d72efb9e7874fbeb15ef2baa6fc4ced",
+    "android/src/main/kotlin/com/example/plugin_sdk/PluginSdkPlugin.kt": "86430bde93399677ea134b2a0cb44058571e30c207a33177e5a8e070bd5c4ec3",
+    "assets/marker.txt": "3565ac89fba6b5fe81892d5a3e694fcb6da25f78d0218074ed250395efeb45a4",
+    "ios/Classes/Battery.swift": "0e71c6a73ba08a38650c2de6d729412213efd4d84264f4c94dca2535d8c558cf",
+    "ios/Classes/BatteryApi.g.swift": "afc80d1c1f867ea071c85672aa3101d8764a1da9009f0968a5bad9e70978ebe7",
+    "ios/Classes/PluginSdkPlugin.swift": "4dbd7ee655a489bd0cbf7e6735c91146ed2ec695d3e56610a51425c1b30d1978",
+    "ios/plugin_sdk.podspec": "b753e9b9331e2bd3d847d5820546122b9b8be4c73f223c1f4694759d4a06f572",
+    "kernel/flutter/plugin_sdk.dill": "cfe7a1ce22f98b48f011a88477e8a5c9396cfe36c84534008e9b4bcd911ed1d7",
+    "lib/plugin_sdk.dart": "674522c03cfeb40582ffbef884410c52d6adbdf87c321dfe9d29600321a5d743",
+    "macos/Classes/Battery.swift": "9cce12a6af9a87daa0785d179ed8ac88bc49a55d16bdc915611a33da99255fce",
+    "macos/Classes/BatteryApi.g.swift": "afc80d1c1f867ea071c85672aa3101d8764a1da9009f0968a5bad9e70978ebe7",
+    "macos/Classes/PluginSdkPlugin.swift": "b5aa827d1e1c4e169d19423bcd309524614e0a99d87c933d3869bd99f84e2bce",
+    "macos/plugin_sdk.podspec": "abc3abb7b97987e653da3e5fe4b2f1555865f5337b45dc7392c969c683e578a8",
+    "metadata/api.json": "358802299f9c9f907ac2ed23d91c335abccebd74f91ae48b3bcaf265dc2e0836",
+    "metadata/sdk_manifest.json": "adc23a8d5a0164fa8ae9cd3baeab4a8fa0b757a9ee36b20f8b9b4b1b3ea7c317",
+    "pubspec.yaml": "14d9d517686e15f4aa27a53fb1447ec48172283dcad1dc873c6f8d339a7e709c"
+  }
+}

@@ -10,6 +10,6 @@ environment:
 
 # Use 'any' constraints here; we get our versions from the DEPS file.
 dependencies:
-  _fe_analyzer_shared: any
+  _fe_analyzer_shared: 111.0.0
 
 # Use 'any' constraints here; we get our versions from the DEPS file.

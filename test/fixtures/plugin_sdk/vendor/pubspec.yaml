@@ -19,5 +19,10 @@ flutter:
         pluginClass: PluginSdkPlugin
       ios:
         pluginClass: PluginSdkPlugin
+      macos:
+        pluginClass: PluginSdkPlugin
   assets:
     - assets/marker.txt
+
+dev_dependencies:
+  pigeon: ^29.2.0

@@ -79,11 +79,12 @@ import 'package:_fe_analyzer_shared/src/types/shared_type.dart'
         SharedRecordType,
         SharedTypeParameter,
         SharedType,
-        SharedVoidType;
+        SharedVoidType,
+        Variance;
 import 'package:_fe_analyzer_shared/src/messages/codes.dart'
     show demangleMixinApplicationName;
-import 'src/importability.dart' show Importability;
-import 'src/variance.dart' show Variance;
+import 'package:_fe_analyzer_shared/src/util/libraries_specification.dart'
+    show Importability;
 
 import 'src/extension_type_erasure.dart';
 import 'visitor.dart';
@@ -104,7 +105,7 @@ import 'src/non_null.dart';
 import 'src/printer.dart';
 import 'src/text_util.dart';
 
-export 'src/variance.dart' show Variance;
+export 'package:_fe_analyzer_shared/src/types/shared_type.dart' show Variance;
 export 'package:_fe_analyzer_shared/src/messages/codes.dart'
     show demangleMixinApplicationName;
 

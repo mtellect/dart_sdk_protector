@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "name": "plugin_sdk",
+  "api_hash": "332e2b9b01af2fd935fe5623dc33ea913fb41076c2523f255be5d8bddff48309",
+  "public_import_allowlist": [
+    "package:plugin_sdk/plugin_sdk.dart"
+  ],
+  "declarations": {
+    "name": "plugin_sdk",
+    "public_import_uris": [
+      "package:plugin_sdk/plugin_sdk.dart"
+    ],
+    "libraries": [
+      {
+        "uri": "package:plugin_sdk/plugin_sdk.dart",
+        "required_imports": [
+          "dart:async",
+          "package:flutter/src/services/platform_channel.dart"
+        ],
+        "classes": [
+          {
+            "name": "PluginSdk",
+            "is_abstract": false,
+            "type_parameters": [],
+            "superclass": "Object",
+            "constructors": [
+              {
+                "name": "new",
+                "is_factory": false,
+                "is_const": false,
+                "parameters": []
+              }
+            ],
+            "fields": [],
+            "methods": [
+              {
+                "name": "getPlatformVersion",
+                "return_type": "Future<String?>",
+                "is_static": false,
+                "is_getter": false,
+                "is_setter": false,
+                "parameters": []
+              },
+              {
+                "name": "getBatteryLevel",
+                "return_type": "Future<int>",
+                "is_static": false,
+                "is_getter": false,
+                "is_setter": false,
+                "parameters": []
+              }
+            ]
+          }
+        ],
+        "enums": [],
+        "extensions": [],
+        "extension_types": [],
+        "type_defs": [],
+        "functions": [],
+        "variables": []
+      }
+    ]
+  }
+}

@@ -1,6 +1,16 @@
 {
-  "SecretBusinessLogic": "A",
-  "_salt": "_b",
-  "run": "c",
-  "runBytes": "d"
+  "_channel": "_a",
+  "_battery": "_b",
+  "Battery": "C",
+  "_api": "_d",
+  "_PigeonCodec": "_E",
+  "BatteryApi": "F",
+  "pigeonVar_binaryMessenger": "g",
+  "pigeonChannelCodec": "h",
+  "pigeonVar_messageChannelSuffix": "i",
+  "_extractReplyValueOrThrow": "_j",
+  "SecretBusinessLogic": "K",
+  "_salt": "_l",
+  "run": "m",
+  "runBytes": "n"
 }

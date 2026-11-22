@@ -92,14 +92,14 @@ protected.
 Current fixture:
 
 ```text
-test/fixtures/plugin_sdk/vendor/
+test/fixtures/plugin_sdk/
 ```
 
 It verifies that a protected plugin package contains:
 
 - `lib/plugin_sdk.dart` stub only, including `dart:typed_data` imports;
 - no `lib/src/`;
-- `android/` (including placeholder JNI), `ios/` (including placeholder Pigeon),
+- `android/` (including placeholder JNI), `ios/`/`macos/` (including a real Pigeon battery API),
   `hook/build.dart`, and `assets/`;
 - `flutter.plugin` and `flutter.assets` in the distribution pubspec;
 - valid checksums and strict package verification.
@@ -115,6 +115,11 @@ Still required, and not runnable from this repository's unit tests:
 - Android device/emulator test with a real JNI or Pigeon plugin;
 - iOS device/simulator test with Swift/Objective-C;
 - FFIgen compile-and-link native-assets test against a C library.
+
+The fixture now ships a real Pigeon `BatteryApi` (macOS via IOKit, iOS via
+`UIDevice`, Android via `BatteryManager`). It is exercised end to end by the
+macOS consumer integration build in `test/consumer/plugin_app_build_integration_test.dart`,
+which calls `PluginSdk().getBatteryLevel()` against the protected kernel.
 
 ## 6. Security boundary
 

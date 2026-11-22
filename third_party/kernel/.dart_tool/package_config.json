@@ -1,0 +1,28 @@
+{
+  "configVersion": 2,
+  "packages": [
+    {
+      "name": "_fe_analyzer_shared",
+      "rootUri": "file:///Users/mapps/.pub-cache/hosted/pub.dev/_fe_analyzer_shared-111.0.0",
+      "packageUri": "lib/",
+      "languageVersion": "3.13"
+    },
+    {
+      "name": "meta",
+      "rootUri": "file:///Users/mapps/.pub-cache/hosted/pub.dev/meta-1.19.0",
+      "packageUri": "lib/",
+      "languageVersion": "3.5"
+    },
+    {
+      "name": "kernel",
+      "rootUri": "../",
+      "packageUri": "lib/",
+      "languageVersion": "3.13"
+    }
+  ],
+  "generator": "pub",
+  "generatorVersion": "3.14.0",
+  "flutterRoot": "file:///Users/mapps/fvm/versions/3.50.0",
+  "flutterVersion": "3.50.0",
+  "pubCache": "file:///Users/mapps/.pub-cache"
+}

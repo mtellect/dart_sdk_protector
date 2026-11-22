@@ -1,12 +1,20 @@
 library plugin_sdk;
 
-import 'dart:typed_data';
+import 'package:flutter/services.dart';
 
+import 'src/battery.dart';
 import 'src/business_logic.dart';
 
 class PluginSdk {
-  String process(String input) => SecretBusinessLogic().run(input);
+  static const MethodChannel _channel = MethodChannel('plugin_sdk');
+  final Battery _battery = Battery();
 
-  Uint8List processBytes(Uint8List input) =>
-      SecretBusinessLogic().runBytes(input);
+  Future<String?> getPlatformVersion() async {
+    final version = await _channel.invokeMethod<String>('getPlatformVersion');
+    return SecretBusinessLogic().run(version ?? 'unknown');
+  }
+
+  /// Returns the current battery level as a percentage (0-100), exposed through
+  /// Pigeon-generated type-safe bindings to the host platform.
+  Future<int> getBatteryLevel() async => _battery.getBatteryLevel();
 }

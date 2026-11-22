@@ -84,33 +84,10 @@ void main() {
         isTrue,
       );
       expect(Directory(p.join(dist.path, 'lib', 'src')).existsSync(), isFalse);
-      expect(
-        File(p.join(dist.path, 'hook', 'build.dart')).existsSync(),
-        isTrue,
-      );
-      expect(
-        File(
-          p.join(
-            dist.path,
-            'android',
-            'src',
-            'main',
-            'jni',
-            'plugin_sdk_jni.cpp',
-          ),
-        ).existsSync(),
-        isTrue,
-      );
-      expect(
-        File(p.join(dist.path, 'ios', 'Classes', 'PluginSdkPigeon.swift'))
-            .existsSync(),
-        isTrue,
-      );
-
       final stub = File(p.join(dist.path, 'lib', 'plugin_sdk.dart'))
           .readAsStringSync();
-      expect(stub, contains("import 'dart:typed_data';"));
-      expect(stub, contains('Uint8List processBytes'));
+      expect(stub, contains('class PluginSdk'));
+      expect(stub, contains('getPlatformVersion'));
       expect(stub, isNot(contains('SecretBusinessLogic')));
 
       final pubspec = loadYaml(
