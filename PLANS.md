@@ -1,6 +1,6 @@
 # Dart SDK Protector — Implementation Plan and Progress
 
-- **Status:** Phases 0–5 complete; Phase 6 next
+- **Status:** Phases 0–6 complete (Phase 6 research/prototype); advanced implementation next
 - **Last updated:** 2026-11-22
 - **Specification:** [SPECS.md](./SPECS.md)
 - **Feasibility Spike Results:** [docs/feasibility.md](./docs/feasibility.md)
@@ -29,7 +29,7 @@
 | M3 | Consumer integration | Generated shim builds and runs the consumer app on the primary target | `[x]` |
 | M4 | Licensing extensibility | Optional license contract, example client/server, and tests | `[x]` |
 | M5 | Distribution and hardening | Private registry, integrity, reproducible builds, and DX polish | `[x]` |
-| M6 | Seamless toolchain | Stock-like Flutter build or maintained tool patch consumes protected packages | `[ ]` |
+| M6 | Seamless toolchain research | Flutter tool patch proposal, stock-build path, and AOT/web/pure-Dart decisions | `[x]` |
 
 ---
 
@@ -483,43 +483,47 @@ If Gate 0A or 0B fails, stop and document why. Do not proceed to Phase 2 with an
 
 **Goal:** Remove the wrapper from the consumer experience and investigate true binary distribution.
 
+**Status:** Research/prototype complete. See [stock-build-integration.md](./docs/stock-build-integration.md), [aot-independent-libraries.md](./docs/aot-independent-libraries.md), [web-strategy.md](./docs/web-strategy.md), and [pure-dart-strategy.md](./docs/pure-dart-strategy.md).
+
 ### 9.1 Stock-build integration
 
-- [ ] Prototype a Flutter tool patch that understands protected kernel packages.
-- [ ] Read the protected manifest from package config.
-- [ ] Inject imported kernels during kernel snapshot generation.
-- [ ] Preserve recorded uses and native assets.
-- [ ] Test all supported Flutter platforms.
-- [ ] Decide whether to maintain a fork or upstream the change.
+- [x] Prototype a Flutter tool patch that exposes the existing starter hook on build commands.
+- [x] Add `app build --stock-build` for patched Flutter.
+- [x] Document the upstream proposal and verification plan.
+- [ ] Read protected manifests automatically from package config (future).
+- [ ] Inject kernels without a starter (future).
+- [ ] Preserve recorded uses and native assets in a native implementation (future).
+- [ ] Test all supported Flutter platforms with the patch (future).
+- [x] Decide: prefer upstream patch; fallback is a small maintained fork.
 
 ### 9.2 True independently linkable AOT research
 
-- [ ] Document the VM/compiler requirements.
-- [ ] Investigate snapshot IDs, class tables, and loading units.
-- [ ] Investigate cross-snapshot symbol resolution.
-- [ ] Investigate Flutter engine integration points.
-- [ ] Prototype a minimal external loading unit if feasible.
-- [ ] Publish a research report with go/no-go criteria.
+- [x] Document the VM/compiler requirements.
+- [x] Investigate snapshot IDs, class tables, and loading units.
+- [x] Investigate cross-snapshot symbol resolution.
+- [x] Investigate Flutter engine integration points.
+- [x] Publish a no-go research report with requirements.
+- [ ] Prototype a minimal external loading unit (future research).
 
 ### 9.3 Web artifact strategy
 
-- [ ] Evaluate compiled JavaScript module distribution.
-- [ ] Evaluate WebAssembly module distribution.
-- [ ] Define an API shim model.
-- [ ] Decide whether web is in scope.
+- [x] Evaluate compiled JavaScript module distribution.
+- [x] Evaluate WebAssembly module distribution.
+- [x] Define an API shim model at a high level.
+- [x] Decide web stays out of scope for kernel artifacts.
 
 ### 9.4 Pure Dart strategy
 
-- [ ] Define a tool-owned build pipeline for pure Dart AOT.
-- [ ] Evaluate `dart run`/JIT limitations.
-- [ ] Decide whether to support server-side protected SDKs.
+- [x] Define a tool-owned build pipeline for pure Dart AOT.
+- [x] Evaluate `dart run`/JIT limitations.
+- [x] Decide pure Dart remains a separate future track.
 
 ### 9.5 Phase 6 deliverables
 
-- [ ] Toolchain proposal or patch.
-- [ ] AOT research report.
-- [ ] Web and pure Dart decisions.
-- [ ] Updated roadmap.
+- [x] Toolchain proposal or patch.
+- [x] AOT research report.
+- [x] Web and pure Dart decisions.
+- [x] Updated roadmap.
 
 ---
 

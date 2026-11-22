@@ -1,0 +1,26 @@
+--- a/packages/flutter_tools/lib/src/runner/options/common_options.dart
++++ b/packages/flutter_tools/lib/src/runner/options/common_options.dart
+@@ -432,6 +432,7 @@
+     BuildInfoOptions.obfuscate,
+     BuildInfoOptions.extraFrontEndOptions,
+     BuildInfoOptions.extraGenSnapshotOptions,
++    BuildInfoOptions.frontendServerStarterPath,
+     BuildInfoOptions.performanceMeasurementFile,
+     BuildInfoOptions.analyzeSize,
+     BuildInfoOptions.codeSizeDirectory,
+@@ -460,6 +461,7 @@
+     BuildInfoOptions.obfuscate,
+     BuildInfoOptions.extraFrontEndOptions,
+     BuildInfoOptions.extraGenSnapshotOptions,
++    BuildInfoOptions.frontendServerStarterPath,
+     BuildInfoOptions.performanceMeasurementFile,
+     BuildInfoOptions.analyzeSize,
+     BuildInfoOptions.codeSizeDirectory,
+@@ -528,6 +530,7 @@
+     BuildInfoOptions.obfuscate,
+     BuildInfoOptions.extraFrontEndOptions,
+     BuildInfoOptions.extraGenSnapshotOptions,
++    BuildInfoOptions.frontendServerStarterPath,
+     BuildInfoOptions.performanceMeasurementFile,
+     BuildInfoOptions.analyzeSize,
+     BuildInfoOptions.codeSizeDirectory,

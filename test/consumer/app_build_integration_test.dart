@@ -74,6 +74,37 @@ void main() {}
       expect(code, equals(1));
     });
 
+    test('stock-build mode adds the Flutter starter option', () async {
+      if (!File(p.join(sdkRoot.path, 'metadata', 'sdk_manifest.json'))
+          .existsSync()) {
+        markTestSkipped('Spike protected package is not built.');
+        return;
+      }
+
+      final dir = consumer!;
+      File(p.join(dir.path, 'lib', 'main.dart'))
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync('''
+import 'package:my_sdk/my_sdk.dart';
+
+void main() {}
+''');
+
+      final code = await ProtectorCommandRunner().run([
+        'app',
+        'build',
+        '--project',
+        dir.path,
+        '--stock-build',
+        '--dry-run',
+        '--',
+        'macos',
+        '--release',
+      ]);
+
+      expect(code, equals(0));
+    });
+
     test('accepts public imports in dry-run mode', () async {
       if (!File(p.join(sdkRoot.path, 'metadata', 'sdk_manifest.json'))
           .existsSync()) {

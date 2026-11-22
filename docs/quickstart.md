@@ -49,4 +49,10 @@ dart_sdk_protector app build -- flutter build ios --release
 - Web is not supported by the kernel-module format.
 - Client-side licensing is advisory; enforce sensitive decisions server-side.
 
-See [consumer-integration.md](./consumer-integration.md) and [publishing.md](./publishing.md).
+For patched Flutter builds:
+
+```bash
+dart_sdk_protector app build --stock-build -- flutter build apk --release
+```
+
+See [consumer-integration.md](./consumer-integration.md), [publishing.md](./publishing.md), and [stock-build-integration.md](./stock-build-integration.md).

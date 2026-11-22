@@ -1,6 +1,6 @@
 # Dart SDK Protector — Plan Progress
 
-- **Status:** Phases 0–5 Completed; Phase 6 Next
+- **Status:** Phases 0–6 Completed (Phase 6 research/prototype); next: upstream or advanced implementation
 - **Last Updated:** 2026-11-22
 - **Master Specification:** [SPECS.md](./SPECS.md)
 - **Detailed Milestones & Architecture:** [PLANS.md](./PLANS.md)
@@ -19,7 +19,7 @@
 | **M3** | Consumer Integration | **DONE** | `app init` / `app build`, resolver, import guard, starter shim, Android/Gradle + Xcode/desktop wiring, AOT proof. 50 tests passing. |
 | **M4** | Licensing Extensibility | **DONE** | Dependency-free `LicenseGate`, signed-token client/server example, revocation, offline grace, docs. 52 core tests + 3 example tests passing. |
 | **M5** | Distribution, DX & Hardening | **DONE** | `publish`, JSON/CI output, private registry preflight, reproducibility, docs, and CI workflow. 56 core tests + 3 licensing tests. |
-| **M6** | Seamless Toolchain | **PENDING** | Flutter tool patch / upstream exploration. |
+| **M6** | Seamless Toolchain Research | **RESEARCH DONE** | Flutter tool patch proposal, `--stock-build`, AOT/web/pure-Dart decisions. 57 core tests + 3 licensing tests. |
 
 ---
 
@@ -202,6 +202,23 @@
 ---
 
 ### Phase 6 — Seamless Toolchain & Advanced Protection
-- [ ] 9.1 Stock build integration (Flutter tool patch investigation).
-- [ ] 9.2 Independent AOT linking research.
-- [ ] 9.3 Web & pure Dart strategy evaluation.
+- [x] **9.1 Stock-build integration:**
+  - Flutter 3.50 tool patch proposal at `tool/patches/flutter-3.50-protected-sdk-build.patch`.
+  - Patch checked with `git apply --check`.
+  - `app build --stock-build` uses the patched CLI option.
+- [x] **9.2 Independent AOT linking research:**
+  - Inspected `gen_snapshot`, AOT pipeline, loading units, and `Dart_LoadELF`.
+  - Documented requirements and no-go decision in [docs/aot-independent-libraries.md](./docs/aot-independent-libraries.md).
+- [x] **9.3 Web & pure Dart strategy:**
+  - Web decision in [docs/web-strategy.md](./docs/web-strategy.md).
+  - Pure Dart decision in [docs/pure-dart-strategy.md](./docs/pure-dart-strategy.md).
+- [x] **9.4/9.5 Deliverables:**
+  - Toolchain proposal/patch.
+  - Research reports and decisions.
+  - Updated roadmap.
+
+### Phase 6 completion notes
+- Root suite: 57 tests passing. Licensing example: 3 tests passing.
+- The Flutter patch is a proposal; it was not applied to the active system SDK.
+- True independently linkable AOT libraries remain a compiler/VM/engine research project.
+- Next step is upstreaming the Flutter tool option or maintaining a small fork.

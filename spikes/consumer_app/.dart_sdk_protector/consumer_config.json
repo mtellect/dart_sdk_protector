@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-22T12:10:55.409867Z",
+  "generated_at": "2026-11-22T12:36:46.398572Z",
   "protected_packages": [
     {
       "name": "my_sdk",

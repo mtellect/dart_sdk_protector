@@ -78,7 +78,17 @@ The temporary package config and combined kernel are removed after the compile.
 
 ---
 
-## 4. Direct Xcode/Gradle Builds
+## 4. Patched Flutter / Stock Build
+
+The repository includes a small Flutter 3.50 tool patch that exposes `--frontend-server-starter-path` on build commands:
+
+```bash
+dart_sdk_protector app build --stock-build -- flutter build apk --release
+```
+
+Without the patch, use the default Gradle/environment wiring. See [stock-build-integration.md](./stock-build-integration.md).
+
+## 5. Direct Xcode/Gradle Builds
 
 If a consumer builds directly without `dart_sdk_protector app build`, they must provide the starter themselves.
 
@@ -106,7 +116,7 @@ The starter also reads `consumer_config.json` from its own directory, so setting
 
 ---
 
-## 5. Debug and Hot Reload
+## 6. Debug and Hot Reload
 
 The protected SDK's implementation is supplied by a precompiled module. Flutter's resident compiler uses `--incremental`, which is incompatible with `--import-dill`, and appending a full kernel to an incremental output produces duplicate platform components.
 
@@ -125,7 +135,7 @@ Recommended workflows:
 
 ---
 
-## 6. Verification Performed
+## 7. Verification Performed
 
 - Consumer package discovery and manifest verification.
 - Public import enforcement, including internal-import rejection.

@@ -50,6 +50,12 @@ class AppBuildCommand extends Command<int> {
       negatable: false,
       help: 'Skip package verification and public import enforcement.',
     );
+    argParser.addFlag(
+      'stock-build',
+      defaultsTo: false,
+      negatable: false,
+      help: 'Use a patched Flutter tool that exposes --frontend-server-starter-path on build commands.',
+    );
   }
 
   @override
@@ -112,6 +118,7 @@ class AppBuildCommand extends Command<int> {
     final invocation = _buildInvocation(
       flutterArgs,
       shim.starterFile.absolute.path,
+      stockBuild: argResults?['stock-build'] as bool? ?? false,
     );
     if (invocation.error != null) {
       logger.error(invocation.error!);
@@ -215,8 +222,9 @@ class AppBuildCommand extends Command<int> {
 
   _FlutterInvocation _buildInvocation(
     List<String> flutterArgs,
-    String starterPath,
-  ) {
+    String starterPath, {
+    required bool stockBuild,
+  }) {
     final args = [...flutterArgs];
     final isBuild = args.first == 'build';
     final subcommand = isBuild && args.length > 1 ? args[1] : null;
@@ -236,6 +244,12 @@ class AppBuildCommand extends Command<int> {
             '`flutter build bundle` is not supported by the shim. '
             'Use `flutter build <platform>` or `flutter run`/`flutter test`.',
       );
+    }
+
+    if (stockBuild &&
+        (isBuild || args.first == 'run' || args.first == 'test')) {
+      args.add('--frontend-server-starter-path=$starterPath');
+      return _FlutterInvocation(args, frontendServerStarterPath: starterPath);
     }
 
     if (isBuild &&

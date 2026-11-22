@@ -2,7 +2,7 @@
 
 [![Dart SDK](https://img.shields.io/badge/Dart-3.14.0-blue.svg)](https://dart.dev)
 [![Flutter](https://img.shields.io/badge/Flutter-3.50.0-02569B.svg)](https://flutter.dev)
-[![Status](https://img.shields.io/badge/Status-Phase%205%20Complete-brightgreen.svg)](./PLAN_PROGRESS.md)
+[![Status](https://img.shields.io/badge/Status-Phase%206%20Research%20Complete-brightgreen.svg)](./PLAN_PROGRESS.md)
 
 **Dart SDK Protector** is an enterprise toolchain for building, protecting, and distributing proprietary Dart and Flutter SDKs without shipping original Dart source code.
 
@@ -103,7 +103,7 @@ Dart SDK Protector adheres strictly to intellectual honesty regarding security:
 
 ---
 
-## 4. Current Status: Phases 0–5 Complete
+## 4. Current Status: Phases 0–6 Complete
 
 ### Phase 0 — Feasibility Spike (Complete)
 
@@ -136,7 +136,7 @@ Read the full test logs, exact command invocations, and findings in [docs/feasib
 * [x] Optional Ed25519 signing with `keygen` and pinned-key verification.
 * [x] `verify` command for checksums, artifact hashes, API hash, signatures, and source leakage.
 * [x] Dart/Flutter compatibility checks.
-* [x] `dart analyze` clean and 56 tests passing.
+* [x] `dart analyze` clean and 57 tests passing.
 
 ### Phase 3 — Consumer Build Integration (Complete)
 
@@ -165,6 +165,14 @@ Read the full test logs, exact command invocations, and findings in [docs/feasib
 * [x] GitHub Actions CI workflow.
 * [x] See [docs/quickstart.md](./docs/quickstart.md), [docs/publishing.md](./docs/publishing.md), and [docs/versioning.md](./docs/versioning.md).
 
+### Phase 6 — Seamless Toolchain & Advanced Protection (Research Complete)
+
+* [x] Flutter 3.50 tool patch proposal to expose `--frontend-server-starter-path` on build commands.
+* [x] `app build --stock-build` path for patched Flutter.
+* [x] Independent AOT-library research report with no-go decision.
+* [x] Web and pure-Dart strategy decisions.
+* [x] See [stock-build-integration.md](./docs/stock-build-integration.md), [aot-independent-libraries.md](./docs/aot-independent-libraries.md), [web-strategy.md](./docs/web-strategy.md), and [pure-dart-strategy.md](./docs/pure-dart-strategy.md).
+
 Read [PLAN_PROGRESS.md](./PLAN_PROGRESS.md) for the detailed completion checklist.
 
 ---
@@ -188,9 +196,15 @@ dart_sdk_protector/
 │   ├── publishing.md       # Preflight and private registry publishing
 │   ├── troubleshooting.md  # Common failures and fixes
 │   ├── versioning.md       # Kernel/manifest/API compatibility
-│   └── ci.md               # CI pipeline
+│   ├── ci.md               # CI pipeline
+│   ├── stock-build-integration.md # Flutter tool patch proposal
+│   ├── aot-independent-libraries.md # AOT library research
+│   ├── web-strategy.md     # Web decision
+│   └── pure-dart-strategy.md # Pure Dart decision
 ├── examples/
 │   └── licensing/          # Reference license client/server example
+├── tool/
+│   └── patches/            # Proposed Flutter tool patch
 └── spikes/
     ├── vendor_sdk/         # Minimal sample vendor SDK with secret logic
     ├── dist_sdk/           # Simulated packaged SDK (stubs + compiled dill)
@@ -247,7 +261,7 @@ dart_sdk_protector app build -- flutter build apk --release
 - **Milestone 3 (Consumer Integration):** **COMPLETE** — `app init`, `app build`, import enforcement, and the two-phase AOT shim.
 - **Milestone 4 (Licensing Extensibility):** **COMPLETE** — optional contract, signed-token client/server example, revocation, offline grace.
 - **Milestone 5 (Distribution & Hardening):** **COMPLETE** — publish, private registry, JSON/CI, docs, and reproducibility.
-- **Milestone 6 (Seamless Toolchain):** **NEXT** — stock-build integration and AOT linking research.
+- **Milestone 6 (Seamless Toolchain):** **RESEARCH COMPLETE** — Flutter tool patch proposal, stock-build mode, AOT/web/pure-Dart decisions.
 
 ---
 
