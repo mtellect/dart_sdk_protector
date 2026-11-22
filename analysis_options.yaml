@@ -4,6 +4,7 @@ analyzer:
   exclude:
     - examples/**
     - test/fixtures/**
+    - third_party/**
   errors:
     deprecated_member_use: ignore
     experimental_member_use: ignore
