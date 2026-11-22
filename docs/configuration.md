@@ -28,6 +28,12 @@ compatibility:
 
 distribution:
   format: protected
+  registry:
+    type: pub           # pub or private
+    url: https://pub.dev  # or https://packages.example.com
+  package:
+    include_docs: true  # default: true
+    include_examples: false  # default: false
   publish_server: https://packages.example.com
 
 signing:
@@ -60,6 +66,9 @@ licensing:
 | `compatibility.dart_sdk` | Required Dart SDK range. |
 | `compatibility.flutter_sdk` | Required Flutter SDK range. |
 | `distribution.publish_server` | Optional private registry URL. |
+| `distribution.registry.type` | Registry type: `pub` or `private`. |
+| `distribution.registry.url` | Registry URL (e.g., https://pub.dev or https://packages.example.com). |
+| `distribution.package.name` | Package name for publishing. |
 | `signing.enabled` | Sign the manifest with Ed25519. |
 | `signing.private_key` / `public_key` | Key files (base64 or hex). |
 | `licensing.*` | Descriptive metadata; licensing is optional. |
