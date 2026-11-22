@@ -22,6 +22,10 @@ jobs:
         working-directory: test/fixtures/protected_sdk/vendor
         run: flutter pub get
 
+      - name: Plugin SDK fixture dependencies
+        working-directory: test/fixtures/plugin_sdk/vendor
+        run: flutter pub get
+
       - name: Validate Flutter tool patch
         run: |
           FR="${FLUTTER_ROOT:-$(dirname "$(dirname "$(readlink -f "$(command -v flutter)")")")}"

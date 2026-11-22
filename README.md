@@ -171,6 +171,7 @@ The written guides live in [`docs/`](./docs). Runnable examples live under [`exa
 | [Versioning](./docs/versioning.md) | Kernel, manifest, API, and signing compatibility |
 | [CI](./docs/ci.md) | CI workflow and JSON output |
 | [Stock-build integration](./docs/stock-build-integration.md) | Flutter tool patch proposal and `--stock-build` |
+| [Plugin SDK support](./docs/plugin-sdks.md) | Plugin-aware packaging, native boundaries, and binding choices |
 | [AOT research](./docs/aot-independent-libraries.md) | Why independent AOT libraries are a no-go today |
 | [Web strategy](./docs/web-strategy.md) | Why web is out of scope for kernel artifacts |
 | [Pure Dart strategy](./docs/pure-dart-strategy.md) | Future pure-Dart AOT track |

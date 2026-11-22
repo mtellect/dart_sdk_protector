@@ -20,6 +20,7 @@ dart_sdk_protector/
 │   ├── ci.md
 │   ├── protection.md
 │   ├── kernel-ast-transformer.md
+│   ├── plugin-sdks.md
 │   ├── feasibility.md
 │   ├── stock-build-integration.md
 │   ├── aot-independent-libraries.md
@@ -43,7 +44,8 @@ dart_sdk_protector/
 │   └── src/                # CLI, API analyzer, kernel, packaging, consumer, licensing
 └── test/
     ├── fixtures/
-    │   └── protected_sdk/  # Vendor and packaged SDK integration fixture
+    │   ├── protected_sdk/  # Vendor and packaged SDK integration fixture
+│   └── plugin_sdk/     # Plugin-aware packaging fixture
     └── ...                 # Unit and integration tests
 ```
 

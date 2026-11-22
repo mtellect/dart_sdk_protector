@@ -43,6 +43,17 @@ Details and limits: [protection.md](./protection.md).
 
 Guides: [ci.md](./ci.md), [publishing.md](./publishing.md), and [private-registry.md](./private-registry.md).
 
+
+## 4. Plugin SDK support
+
+- [x] Plugin-aware packaging preserves `flutter.plugin` and `flutter.assets`.
+- [x] Copies `android/`, `ios/`, `macos/`, `linux/`, `windows/`, `web/`, assets, fonts, and hooks.
+- [x] Plugin fixture verifies native files are packaged and `lib/src/` is excluded.
+- [ ] Native Android/iOS integration test with JNI/Pigeon/FFI.
+- [ ] External-type imports in generated public stubs.
+
+Details: [plugin-sdks.md](./plugin-sdks.md).
+
 ## Acceptance criteria
 
 - A consumer can use stock `flutter build` with the upstreamed option.

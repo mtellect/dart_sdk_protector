@@ -1,0 +1,23 @@
+name: plugin_sdk
+description: A protected Flutter plugin fixture with native platform code.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: '>=3.14.0 <4.0.0'
+  flutter: '>=3.50.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.example.plugin_sdk
+        pluginClass: PluginSdkPlugin
+      ios:
+        pluginClass: PluginSdkPlugin
+  assets:
+    - assets/marker.txt
