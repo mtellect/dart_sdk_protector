@@ -1,5 +1,18 @@
 # Quick Start
 
+## Install the CLI
+
+From the repository:
+
+```bash
+dart pub get
+dart pub global activate --source path .
+export PATH="$HOME/.pub-cache/bin:$PATH"
+dart_sdk_protector doctor
+```
+
+See [installation.md](./installation.md) for hosted activation, Windows PATH, updates, and uninstall.
+
 ## Vendor: protect and distribute an SDK
 
 ```bash

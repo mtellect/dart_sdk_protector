@@ -116,9 +116,38 @@ Current status and progress: [PLAN_PROGRESS.md](./PLAN_PROGRESS.md). Implementat
 
 ---
 
-## 5. Documentation
+## 5. Installation
 
-The written guides live in [`docs/`](./docs), not under `examples/`. The only example package is the licensing reference under [`examples/licensing/`](./examples/licensing).
+The CLI must be activated or run from source before any of the workflows below.
+
+```bash
+git clone <repository-url>
+cd dart_sdk_protector
+dart pub get
+dart pub global activate --source path .
+export PATH="$HOME/.pub-cache/bin:$PATH"
+dart_sdk_protector doctor
+```
+
+Without activation:
+
+```bash
+dart run bin/dart_sdk_protector.dart --help
+```
+
+Requirements:
+
+- Dart `>=3.14.0 <4.0.0`
+- Flutter `>=3.50.0` for Flutter-protected builds
+- `flutter precache` and the target platform toolchain
+
+Hosted registries, Windows PATH notes, updates, uninstall, and completion are covered in [docs/installation.md](./docs/installation.md).
+
+---
+
+## 6. Documentation
+
+The written guides live in [`docs/`](./docs). Runnable examples live under [`examples/`](./examples) — basic SDK, consumer app, server-side SDK, and licensing.
 
 | Guide | Description |
 | --- | --- |
@@ -129,6 +158,7 @@ The written guides live in [`docs/`](./docs), not under `examples/`. The only ex
 | [Repository structure](./docs/repository-structure.md) | Source, docs, examples, and test fixture layout |
 | [Specification](./SPECS.md) | Product and technical specification |
 | [Constraints](./CONSTRAINTS.md) | Security, toolchain, and operational boundaries |
+| [Installation](./docs/installation.md) | Activate or run the CLI, PATH setup, updates |
 | [Quick start](./docs/quickstart.md) | Vendor and consumer setup commands |
 | [Configuration](./docs/configuration.md) | `protector.yaml` reference |
 | [Publishing](./docs/publishing.md) | Preflight, signing, private registry |
@@ -144,7 +174,7 @@ The written guides live in [`docs/`](./docs), not under `examples/`. The only ex
 
 ---
 
-## 6. Developer Workflows (Target Experience)
+## 7. Developer Workflows (Target Experience)
 
 ### For SDK Vendors
 ```bash
@@ -183,6 +213,6 @@ dart_sdk_protector app build -- flutter build apk --release
 
 ---
 
-## 7. License
+## 8. License
 
 Apache 2.0 (or proprietary commercial dual-license as designated by the vendor).

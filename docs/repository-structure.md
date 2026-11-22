@@ -8,6 +8,7 @@ dart_sdk_protector/
 ├── PLAN_PROGRESS.md        # Phase status and progress log
 ├── CONSTRAINTS.md          # Technical, security, and operational boundaries
 ├── docs/
+│   ├── installation.md
 │   ├── quickstart.md
 │   ├── configuration.md
 │   ├── publishing.md

@@ -1,5 +1,16 @@
 # CI
 
+## Install the CLI in CI
+
+```bash
+dart pub get
+dart pub global activate --source path .
+export PATH="$HOME/.pub-cache/bin:$PATH"
+dart_sdk_protector doctor
+```
+
+Alternatively, use `dart run bin/dart_sdk_protector.dart` from the repository root.
+
 The repository workflow runs:
 
 - `dart pub get`

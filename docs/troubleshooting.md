@@ -1,5 +1,23 @@
 # Troubleshooting
 
+## `dart_sdk_protector: command not found`
+
+Activate the CLI and add the pub global bin directory to `PATH`:
+
+```bash
+dart pub global activate --source path /path/to/dart_sdk_protector
+export PATH="$HOME/.pub-cache/bin:$PATH"
+```
+
+Or run it directly:
+
+```bash
+dart pub global run dart_sdk_protector --help
+dart run /path/to/dart_sdk_protector/bin/dart_sdk_protector.dart --help
+```
+
+See [installation.md](./installation.md).
+
 ## `Missing .dart_tool/package_config.json`
 
 Run `flutter pub get` or `dart pub get` in the project before building.
