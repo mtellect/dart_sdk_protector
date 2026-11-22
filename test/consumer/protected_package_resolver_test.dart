@@ -37,6 +37,42 @@ void main() {
       );
     });
 
+    test('discovers multiple protected packages', () async {
+      final secondRoot = Directory(
+        p.join(consumerRoot.path, 'packages', 'other_sdk'),
+      );
+      _writeProtectedPackage(secondRoot, name: 'other_sdk');
+      _writePackageConfig(consumerRoot, sdkRoot, secondRoot: secondRoot);
+
+      final resolution = await ProtectedPackageResolver().resolve(
+        projectRoot: consumerRoot,
+      );
+
+      expect(
+        resolution.packages.map((package) => package.name),
+        equals(['other_sdk', 'sample_sdk']),
+      );
+    });
+
+    test('accepts compatible public dependencies', () async {
+      _writeProtectedPackage(sdkRoot, dependencies: const {'http': '^1.0.0'});
+      File(p.join(consumerRoot.path, 'pubspec.lock')).writeAsStringSync('''
+packages:
+  http:
+    dependency: transitive
+    description:
+      name: http
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.2.0"
+''');
+
+      final resolution = await ProtectedPackageResolver().resolve(
+        projectRoot: consumerRoot,
+      );
+      expect(resolution.packages, hasLength(1));
+    });
+
     test('fails when the kernel artifact is missing', () async {
       File(p.join(sdkRoot.path, 'kernel', 'flutter', 'sample_sdk.dill'))
           .deleteSync();
@@ -76,11 +112,12 @@ packages:
 
 void _writeProtectedPackage(
   Directory root, {
+  String name = 'sample_sdk',
   Map<String, dynamic> dependencies = const {},
 }) {
-  const libraryUri = 'package:sample_sdk/sample_sdk.dart';
+  final libraryUri = 'package:$name/$name.dart';
   final package = PublicApiPackage(
-    name: 'sample_sdk',
+    name: name,
     publicImportUris: {libraryUri},
     libraries: [
       PublicLibrary(
@@ -98,20 +135,18 @@ void _writeProtectedPackage(
   final metadata = ApiMetadata.fromPackage(package);
   metadata.writeToFile(File(p.join(root.path, 'metadata', 'api.json')));
 
-  final kernel = File(
-    p.join(root.path, 'kernel', 'flutter', 'sample_sdk.dill'),
-  );
+  final kernel = File(p.join(root.path, 'kernel', 'flutter', '$name.dill'));
   kernel.parent.createSync(recursive: true);
   kernel.writeAsBytesSync(List<int>.generate(64, (i) => i));
 
-  File(p.join(root.path, 'lib', 'sample_sdk.dart'))
+  File(p.join(root.path, 'lib', '$name.dart'))
     ..parent.createSync(recursive: true)
     ..writeAsStringSync('// public stub\n');
   File(p.join(root.path, 'pubspec.yaml'))
-      .writeAsStringSync('name: sample_sdk\nversion: 1.0.0\n');
+      .writeAsStringSync('name: $name\nversion: 1.0.0\n');
 
   final manifest = SdkManifest(
-    name: 'sample_sdk',
+    name: name,
     version: '1.0.0',
     description: 'Sample',
     targets: const ['flutter'],
@@ -121,7 +156,7 @@ void _writeProtectedPackage(
       SdkArtifact(
         target: 'flutter',
         type: 'kernel',
-        path: 'kernel/flutter/sample_sdk.dill',
+        path: 'kernel/flutter/$name.dill',
         sha256: ChecksumRecord.sha256OfFile(kernel),
         byteSize: kernel.lengthSync(),
         sourceEmbedded: false,
@@ -141,23 +176,32 @@ void _writeProtectedPackage(
   checksums.writeToFile(File(p.join(root.path, 'metadata', 'checksums.json')));
 }
 
-void _writePackageConfig(Directory consumerRoot, Directory sdkRoot) {
+void _writePackageConfig(
+  Directory consumerRoot,
+  Directory sdkRoot, {
+  Directory? secondRoot,
+}) {
   final packageConfig = File(
     p.join(consumerRoot.path, '.dart_tool', 'package_config.json'),
   );
   packageConfig.parent.createSync(recursive: true);
-  final rootUri = sdkRoot.uri.toString();
+  final packages = <Map<String, Object?>>[
+    {
+      'name': 'sample_sdk',
+      'rootUri': sdkRoot.uri.toString(),
+      'packageUri': 'lib/',
+      'languageVersion': '3.14',
+    },
+    if (secondRoot != null)
+      {
+        'name': 'other_sdk',
+        'rootUri': secondRoot.uri.toString(),
+        'packageUri': 'lib/',
+        'languageVersion': '3.14',
+      },
+  ];
   packageConfig.writeAsStringSync(
-    const JsonEncoder.withIndent('  ').convert({
-      'configVersion': 2,
-      'packages': [
-        {
-          'name': 'sample_sdk',
-          'rootUri': rootUri,
-          'packageUri': 'lib/',
-          'languageVersion': '3.14',
-        },
-      ],
-    }),
+    const JsonEncoder.withIndent('  ')
+        .convert({'configVersion': 2, 'packages': packages}),
   );
 }

@@ -1,6 +1,6 @@
 # Dart SDK Protector — Plan Progress
 
-- **Status:** Phase 0, Phase 1 & Phase 2 Completed; Phase 3 Next
+- **Status:** Phases 0–3 Completed; Phase 4 Next
 - **Last Updated:** 2026-11-22
 - **Master Specification:** [SPECS.md](./SPECS.md)
 - **Detailed Milestones & Architecture:** [PLANS.md](./PLANS.md)
@@ -16,7 +16,7 @@
 | **M0** | Feasibility Spike | **DONE** | Gates 0A-0D passed. Source stripping, kernel concatenation, AOT TFA, and `gen_snapshot` validated. |
 | **M1** | Public API Extraction | **DONE** | Analyzer CLI, stub generator, leak detection, `api.json` metadata, 11/11 tests passing. |
 | **M2** | Protected Package Packaging | **DONE** | `build` command, dist layout, manifest, checksums, Ed25519 signing, compatibility checks, `verify` and `keygen` commands. 36 tests passing. |
-| **M3** | Consumer Integration | **PENDING** | `app init` / `app build` and frontend server starter shim. |
+| **M3** | Consumer Integration | **DONE** | `app init` / `app build`, resolver, import guard, starter shim, Android/Gradle + Xcode/desktop wiring, AOT proof. 50 tests passing. |
 | **M4** | Distribution & Integrity | **PENDING** | Package verification, Ed25519 signing, and private registry support. |
 | **M5** | Optional Licensing Example | **PENDING** | Vendor license contract and advisory token gate. |
 | **M6** | Seamless Toolchain | **PENDING** | Flutter tool patch / upstream exploration. |
@@ -98,7 +98,7 @@
 - [x] **5.6 Tests:**
   - Manifest, checksums, signing, signature tampering, compatibility, package verification, source scanning, CLI behavior, and spike SDK end-to-end build.
   - `dart analyze`: No issues found.
-  - `dart test`: 36 tests passing.
+  - `dart test`: 36 tests passing at Phase 2 completion.
 
 ### Phase 2 completion notes
 - The vendor package is now produced with a single `dart_sdk_protector build` command.
@@ -109,11 +109,42 @@
 ---
 
 ### Phase 3 — Consumer Build Integration
-- [ ] 6.1 Consumer registration: `dart_sdk_protector app init`.
-- [ ] 6.2 Frontend server shim: Production-ready starter proxy.
-- [ ] 6.3 Public import enforcement: Prevent consumers from importing internal SDK libraries.
-- [ ] 6.4 Build command: `dart_sdk_protector app build -- flutter build ...`.
-- [ ] 6.5 Debug mode support: Incremental compiler handling.
+- [x] **6.1 Consumer registration:**
+  - `app init` discovers protected packages from `.dart_tool/package_config.json`.
+  - Validates manifests, checksums, artifacts, compatibility constraints, and dependency lock versions.
+  - Writes `.dart_sdk_protector/consumer_config.json` and a self-contained starter script.
+- [x] **6.2 Frontend server shim:**
+  - Two-phase AOT: build-only package config, `--import-dill`, component concatenation, `--from-dill --aot --tfa`.
+  - Batch import mode for non-AOT batch compiles.
+  - Android Gradle property, Apple/desktop environment variable, and run/test CLI wiring.
+  - Diagnostics, exit-code propagation, and temp artifact cleanup.
+- [x] **6.3 Public import enforcement:**
+  - Public import allowlist read from `api.json`.
+  - Internal `import`/`export` URIs rejected with file and line.
+  - Tooling directories ignored.
+- [x] **6.4 Build command:**
+  - `app build -- flutter <args>` with validation, dry-run, clean, and `--no-verify`.
+  - Android, macOS, iOS, Linux, Windows wiring; web and `build bundle` rejected with clear messages.
+- [x] **6.5 Debug/development mode:**
+  - Incremental mode investigated; `--incremental` is incompatible with kernel import and appending duplicates platform components.
+  - Starter now fails clearly for debug/incremental builds.
+  - Release/profile workflow documented; vendor debug artifact is the future path.
+- [x] **6.6 Integration tests:**
+  - One protected SDK end to end at the kernel/AOT level.
+  - Internal import rejection, public import acceptance.
+  - Version mismatch, missing artifact, corrupt checksum, and source leak coverage.
+  - Flutter `kernel_snapshot_program` with starter; AOT kernel inspected; `gen_snapshot` produced a Mach-O dylib.
+  - Multi-SDK and native-asset matrix deferred to Phase 5.
+- [x] **6.7 Phase 3 deliverables:**
+  - `app init` and `app build`.
+  - Working AOT compile path and native snapshot proof.
+  - Import enforcement.
+  - Integration tests and debug documentation.
+
+### Phase 3 completion notes
+- See [docs/consumer-integration.md](./docs/consumer-integration.md) for the consumer workflow and platform wiring.
+- Release/profile AOT is supported. Incremental/debug compilation is explicitly rejected because the resident compiler cannot import a precompiled kernel safely.
+- The full Xcode/Gradle packaging step remains Flutter's normal responsibility; the shim injects at the kernel snapshot target and was verified through `flutter assemble` + `gen_snapshot`.
 
 ---
 

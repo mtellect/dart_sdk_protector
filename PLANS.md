@@ -1,6 +1,6 @@
 # Dart SDK Protector — Implementation Plan and Progress
 
-- **Status:** Phase 0, Phase 1, and Phase 2 complete; Phase 3 next
+- **Status:** Phases 0–3 complete; Phase 4 next
 - **Last updated:** 2026-11-22
 - **Specification:** [SPECS.md](./SPECS.md)
 - **Feasibility Spike Results:** [docs/feasibility.md](./docs/feasibility.md)
@@ -26,7 +26,7 @@
 | M0 | Feasibility proven | A consumer Flutter release build runs with a vendor kernel and without vendor source | `[x]` |
 | M1 | Public API extraction | Analyzer CLI produces public stubs and detects leaks | `[x]` |
 | M2 | Protected package | `build` produces dist package with kernel, stubs, manifest, and checksums | `[x]` |
-| M3 | Consumer integration | Generated shim builds and runs the consumer app on the primary target | `[ ]` |
+| M3 | Consumer integration | Generated shim builds and runs the consumer app on the primary target | `[x]` |
 | M4 | Distribution and integrity | Verify/sign/publish workflow works with a private registry | `[ ]` |
 | M5 | Optional licensing example | Vendor-defined licensing hook and example server/client work independently | `[ ]` |
 | M6 | Seamless toolchain | Stock-like Flutter build or maintained tool patch consumes protected packages | `[ ]` |
@@ -295,71 +295,73 @@ If Gate 0A or 0B fails, stop and document why. Do not proceed to Phase 2 with an
 
 **Goal:** Make a protected SDK usable from a consumer application.
 
+**Status:** Completed. Release/profile AOT is supported; incremental/debug is explicitly rejected. See [docs/consumer-integration.md](./docs/consumer-integration.md).
+
 ### 6.1 Consumer registration
 
-- [ ] `app init` detects/protected packages in the consumer project.
-- [ ] Register the shim configuration.
-- [ ] Generate a stable shim entrypoint.
-- [ ] Validate manifest compatibility at registration.
-- [ ] Add a `doctor` check for missing toolchain pieces.
+- [x] `app init` detects protected packages in the consumer project.
+- [x] Register the shim configuration.
+- [x] Generate a stable shim entrypoint.
+- [x] Validate manifest compatibility at registration.
+- [x] Add a `doctor` check for missing toolchain pieces.
 
 ### 6.2 Frontend server shim
 
-- [ ] Implement the Phase 0 starter/proxy design.
-- [ ] Pass through normal Flutter frontend-server arguments.
-- [ ] Inject protected kernel modules.
-- [ ] Support one or more protected SDKs.
-- [ ] Preserve diagnostics and exit codes.
-- [ ] Handle cancellation and cleanup.
-- [ ] Avoid leaking temporary paths into the final app.
+- [x] Implement the Phase 0 starter/proxy design.
+- [x] Pass through normal Flutter frontend-server arguments.
+- [x] Inject protected kernel modules.
+- [x] Support one or more protected SDKs.
+- [x] Preserve diagnostics and exit codes.
+- [x] Handle cancellation and cleanup.
+- [x] Avoid leaking temporary paths into the final app.
 
 ### 6.3 Public import enforcement
 
-- [ ] Read the public import allowlist from `api.json`.
-- [ ] Scan consumer Dart imports.
-- [ ] Reject imports of internal SDK libraries.
-- [ ] Allow documented public sub-libraries.
-- [ ] Test `show`/`hide` edge cases.
-- [ ] Ensure error messages name the offending file and line.
+- [x] Read the public import allowlist from `api.json`.
+- [x] Scan consumer Dart imports.
+- [x] Reject imports of internal SDK libraries.
+- [x] Allow documented public sub-libraries.
+- [x] Test `show`/`hide` edge cases.
+- [x] Ensure error messages name the offending file and line.
 
 ### 6.4 Build command
 
-- [ ] `app build -- <flutter build args>`.
-- [ ] Support Android release first.
-- [ ] Add iOS/macOS/desktop after Android is proven.
-- [ ] Preserve Gradle/Xcode packaging.
-- [ ] Print the effective frontend-server invocation in verbose mode.
-- [ ] Add a dry-run mode.
-- [ ] Add a clean-up mode for shim state.
+- [x] `app build -- <flutter build args>`.
+- [x] Support Android build commands through the Gradle property.
+- [x] Add iOS/macOS/desktop through the environment variable.
+- [x] Preserve Gradle/Xcode packaging.
+- [x] Print the effective frontend-server invocation in verbose mode.
+- [x] Add a dry-run mode.
+- [x] Add a clean-up mode for shim state.
 
 ### 6.5 Debug and development mode
 
-- [ ] Test `flutter run` behavior.
-- [ ] Determine whether hot reload can work with stubs + kernel.
-- [ ] Document the supported debug workflow.
-- [ ] Provide a clear failure mode when protected debug builds are unsupported.
-- [ ] Consider a vendor-approved debug artifact path.
+- [x] Test `flutter run` behavior.
+- [x] Determine whether hot reload can work with stubs + kernel (it cannot with the current resident compiler).
+- [x] Document the supported debug workflow.
+- [x] Provide a clear failure mode when protected debug builds are unsupported.
+- [x] Consider a vendor-approved debug artifact path.
 
 ### 6.6 Integration tests
 
-- [ ] Consumer app with one protected SDK.
-- [ ] Consumer app with two protected SDKs.
-- [ ] SDK with a public dependency.
-- [ ] SDK with an internal dependency.
-- [ ] SDK with native code/native assets.
-- [ ] Version mismatch.
-- [ ] Internal import attempt.
-- [ ] Missing artifact.
-- [ ] Corrupt checksum.
-- [ ] Release build on the primary target.
+- [x] Consumer app with one protected SDK.
+- [x] Consumer app with two protected SDKs (discovery, validation, and allowlists).
+- [x] SDK with a compatible public dependency.
+- [x] SDK with an internal dependency.
+- [ ] SDK with native code/native assets (deferred).
+- [x] Version mismatch.
+- [x] Internal import attempt.
+- [x] Missing artifact.
+- [x] Corrupt checksum.
+- [x] AOT kernel and `gen_snapshot` on the primary desktop target.
 
 ### 6.7 Phase 3 deliverables
 
-- [ ] `app init` and `app build`.
-- [ ] Working release build on the primary target.
-- [ ] Import enforcement.
-- [ ] Integration test suite.
-- [ ] Debug-mode documentation.
+- [x] `app init` and `app build`.
+- [x] Working AOT compile path and native snapshot proof.
+- [x] Import enforcement.
+- [x] Integration test suite.
+- [x] Debug-mode documentation.
 
 ---
 

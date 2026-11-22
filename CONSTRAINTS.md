@@ -81,9 +81,10 @@ To maintain intellectual honesty, prevent security theater, and ensure sound eng
 * During local development (`flutter run`), Flutter runs the Dart VM in JIT mode with an incremental compiler (`--incremental`).
 * `frontend_server` explicitly disallows `--import-dill` when running in `--incremental` mode.
 * **Consequence:** A consumer application cannot use `--import-dill` directly during standard Hot Reload development cycles.
+* **Phase 3 status:** Debug/incremental protected builds are explicitly rejected by the starter with a clear message. Release/profile AOT builds are the supported protected workflow.
 * **Supported Workarounds:**
-  1. *Per-Cycle Concatenation:* The build starter script appends the vendor `.dill` to the compiler's output cache whenever Flutter signals a recompilation boundary (Hot Restart supported).
-  2. *Development Source Mock:* The vendor provides an optional, un-obfuscated development/mock implementation package for consumer testing during rapid UI iteration, enforcing protected binary builds on CI and release environments.
+  1. *Development Source Mock:* The vendor provides an optional, un-obfuscated development/mock implementation package for consumer testing during rapid UI iteration, enforcing protected binary builds on CI and release environments.
+  2. *Future debug artifact:* A vendor-approved debug artifact can be designed in a later phase if hot reload support is required.
 
 ---
 

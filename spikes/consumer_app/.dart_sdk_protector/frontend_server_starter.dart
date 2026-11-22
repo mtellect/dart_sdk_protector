@@ -27,8 +27,12 @@ Future<int> _run(List<String> args, _StarterConfig config) async {
   if (hasAot && outputDill != null) {
     return _runAot(args, config.kernels, outputDill);
   }
-  if (hasIncremental && outputDill != null) {
-    return _runIncremental(args, config.kernels, outputDill);
+  if (hasIncremental) {
+    stderr.writeln(
+      '[dart_sdk_protector] Debug/incremental builds are not supported by this '
+      'release. Use a release/profile build or a vendor-provided debug artifact.',
+    );
+    return 2;
   }
   return _runBatchImport(args, config.kernels);
 }
@@ -49,13 +53,23 @@ Future<int> _runAot(
   final tools = _resolveTools(args);
   final combinedPath = '$outputDill.protector_combined';
   final combinedFile = File(combinedPath);
+  final packageConfig = _flagValue(args, '--packages');
+  final buildPackages = _writeBuildPackageConfig(
+    packageConfig,
+    outputDill,
+  );
 
   try {
     if (combinedFile.existsSync()) {
       combinedFile.deleteSync();
     }
 
-    final phase1 = _phase1Args(args, combinedPath, kernels);
+    final phase1 = _phase1Args(
+      args,
+      combinedPath,
+      kernels,
+      buildPackages,
+    );
     _debug('phase 1: ${phase1.join(' ')}');
     final phase1Result = await _runCaptured(tools, phase1);
     if (phase1Result.exitCode != 0) {
@@ -67,6 +81,10 @@ Future<int> _runAot(
       stderr.writeln('[dart_sdk_protector] phase 1 did not produce $combinedPath');
       return 1;
     }
+
+    // Phase 1 intentionally excludes imported libraries from its output.
+    // Append the vendor kernel components to form a complete component.
+    _appendKernels(combinedPath, kernels);
 
     final phase2 = _phase2Args(args, combinedPath);
     _debug('phase 2: ${phase2.join(' ')}');
@@ -87,6 +105,14 @@ Future<int> _runAot(
         // Best-effort cleanup.
       }
     }
+    if (buildPackages != null) {
+      try {
+        final file = File(buildPackages);
+        if (file.existsSync()) file.deleteSync();
+      } catch (_) {
+        // Best-effort cleanup.
+      }
+    }
   }
 }
 
@@ -94,6 +120,7 @@ List<String> _phase1Args(
   List<String> args,
   String combinedPath,
   List<_Kernel> kernels,
+  String? buildPackages,
 ) {
   final result = <String>[];
   for (var i = 0; i < args.length; i++) {
@@ -101,12 +128,13 @@ List<String> _phase1Args(
     if (arg == '--aot' || arg == '--tfa' || arg == '--no-link-platform') {
       continue;
     }
-    if (arg == '--target-os' || arg == '--recorded-uses') {
+    if (arg == '--target-os' || arg == '--recorded-uses' || arg == '--packages') {
       i++;
       continue;
     }
     if (arg.startsWith('--target-os=') ||
         arg.startsWith('--recorded-uses=') ||
+        arg.startsWith('--packages=') ||
         arg.startsWith('--from-dill=') ||
         arg.startsWith('--import-dill=')) {
       continue;
@@ -125,7 +153,9 @@ List<String> _phase1Args(
     result.add(arg);
   }
 
-  result.add('--no-link-platform');
+  if (buildPackages != null) {
+    result.add('--packages=$buildPackages');
+  }
   result.add('--output-dill=$combinedPath');
   for (final kernel in kernels) {
     result.add('--import-dill=${kernel.path}');
@@ -147,12 +177,52 @@ List<String> _phase2Args(List<String> args, String combinedPath) {
     result.add(arg);
   }
 
-  // The original positional entrypoint is not used with --from-dill.
-  if (result.isNotEmpty && !result.last.startsWith('-')) {
-    result.removeLast();
-  }
   result.add('--from-dill=$combinedPath');
   return result;
+}
+
+/// Creates a build-only package config that omits protected SDK packages.
+/// Their libraries are supplied by --import-dill instead of source stubs.
+String? _writeBuildPackageConfig(String? packagesPath, String outputDill) {
+  if (packagesPath == null) return null;
+  final configFile = File(packagesPath);
+  if (!configFile.existsSync()) return null;
+
+  try {
+    final decoded = jsonDecode(configFile.readAsStringSync());
+    if (decoded is! Map) return null;
+    final rawPackages = decoded['packages'];
+    if (rawPackages is! List) return null;
+
+    final filtered = <Object?>[];
+    for (final raw in rawPackages) {
+      if (raw is! Map) continue;
+      final name = raw['name']?.toString();
+      final rootUri = raw['rootUri']?.toString();
+      if (name == null || rootUri == null) continue;
+
+      Uri uri = Uri.parse(rootUri);
+      if (!uri.isAbsolute) {
+        uri = configFile.parent.uri.resolveUri(uri);
+      }
+      final root = Directory.fromUri(uri);
+      final protectedManifest = File(
+        _join(_join(root.path, 'metadata'), 'sdk_manifest.json'),
+      );
+      if (protectedManifest.existsSync()) continue;
+      final rewritten = Map<String, Object?>.from(raw);
+      rewritten['rootUri'] = root.uri.toString();
+      filtered.add(rewritten);
+    }
+
+    final result = Map<String, Object?>.from(decoded);
+    result['packages'] = filtered;
+    final output = File('$outputDill.protector_packages.json');
+    output.writeAsStringSync(jsonEncode(result));
+    return output.path;
+  } catch (_) {
+    return null;
+  }
 }
 
 Future<int> _runIncremental(
@@ -179,7 +249,7 @@ Future<int> _runIncremental(
     }
 
     if (boundaryKey != null && _isResultLine(line, boundaryKey)) {
-      await _appendKernels(outputDill, kernels);
+      _appendKernels(outputDill, kernels);
       stdout.writeln(line);
       boundaryKey = null;
       continue;
@@ -224,7 +294,7 @@ void _appendKernels(String outputDill, List<_Kernel> kernels) {
   final outputFile = File(outputDill);
   if (!outputFile.existsSync()) return;
 
-  var outputBytes = outputFile.readAsBytesSync();
+  List<int> outputBytes = outputFile.readAsBytesSync();
   var changed = false;
   for (final kernel in kernels) {
     final kernelFile = File(kernel.path);

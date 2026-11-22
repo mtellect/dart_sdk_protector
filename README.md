@@ -2,7 +2,7 @@
 
 [![Dart SDK](https://img.shields.io/badge/Dart-3.14.0-blue.svg)](https://dart.dev)
 [![Flutter](https://img.shields.io/badge/Flutter-3.50.0-02569B.svg)](https://flutter.dev)
-[![Status](https://img.shields.io/badge/Status-Phase%202%20Complete-brightgreen.svg)](./PLAN_PROGRESS.md)
+[![Status](https://img.shields.io/badge/Status-Phase%203%20Complete-brightgreen.svg)](./PLAN_PROGRESS.md)
 
 **Dart SDK Protector** is an enterprise toolchain for building, protecting, and distributing proprietary Dart and Flutter SDKs without shipping original Dart source code.
 
@@ -103,7 +103,7 @@ Dart SDK Protector adheres strictly to intellectual honesty regarding security:
 
 ---
 
-## 4. Current Status: Phases 0, 1, and 2 Complete
+## 4. Current Status: Phases 0–3 Complete
 
 ### Phase 0 — Feasibility Spike (Complete)
 
@@ -136,7 +136,17 @@ Read the full test logs, exact command invocations, and findings in [docs/feasib
 * [x] Optional Ed25519 signing with `keygen` and pinned-key verification.
 * [x] `verify` command for checksums, artifact hashes, API hash, signatures, and source leakage.
 * [x] Dart/Flutter compatibility checks.
-* [x] `dart analyze` clean and 36 tests passing.
+* [x] `dart analyze` clean and 50 tests passing.
+
+### Phase 3 — Consumer Build Integration (Complete)
+
+* [x] `app init` discovers protected packages and writes the consumer shim.
+* [x] Manifest, checksum, artifact, compatibility, and dependency-lock validation.
+* [x] Public import enforcement with file/line diagnostics.
+* [x] `app build` wires the shim into Android/Gradle, Xcode/desktop, and run/test paths.
+* [x] Two-phase AOT kernel composition and `gen_snapshot` proof.
+* [x] Debug/incremental mode rejected with a clear message.
+* [x] Consumer integration documentation: [docs/consumer-integration.md](./docs/consumer-integration.md).
 
 Read [PLAN_PROGRESS.md](./PLAN_PROGRESS.md) for the detailed completion checklist.
 
@@ -153,7 +163,8 @@ dart_sdk_protector/
 ├── CONSTRAINTS.md          # Technical, security, and operational boundaries
 ├── docs/
 │   ├── feasibility.md      # Phase 0 spike report and compiler benchmarks
-│   └── protection.md       # Kernel protection and obfuscation findings
+│   ├── protection.md       # Kernel protection and obfuscation findings
+│   └── consumer-integration.md # Phase 3 consumer shim and build workflow
 └── spikes/
     ├── vendor_sdk/         # Minimal sample vendor SDK with secret logic
     ├── dist_sdk/           # Simulated packaged SDK (stubs + compiled dill)
@@ -207,8 +218,8 @@ dart_sdk_protector app build -- flutter build apk --release
 - **Milestone 0 (Feasibility Spike):** **COMPLETE** (Gates 0A–0D passed)
 - **Milestone 1 (Public API Extraction):** **COMPLETE** — analyzer CLI, stubs, leak detection, and API metadata.
 - **Milestone 2 (Packaging & Verification):** **COMPLETE** — `build`, manifest, checksums, Ed25519 signing, `verify`, and `keygen`.
-- **Milestone 3 (Consumer Integration):** **NEXT** — `app init`, `app build`, and the two-phase frontend-server shim.
-- **Milestone 4 (Licensing Extensibility):** Advisory entitlement checks and reference client/server examples.
+- **Milestone 3 (Consumer Integration):** **COMPLETE** — `app init`, `app build`, import enforcement, and the two-phase AOT shim.
+- **Milestone 4 (Licensing Extensibility):** **NEXT** — advisory entitlement checks and reference client/server examples.
 - **Milestone 5 (Toolchain & Distribution):** Private registry publishing, reproducible builds, and CLI polish.
 - **Milestone 6 (Seamless Toolchain):** Stock-build integration and AOT linking research.
 
