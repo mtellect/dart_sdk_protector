@@ -63,6 +63,8 @@
 - [ ] Compile the consumer with `--import-dill=sdk.dill`.
 - [ ] Test with and without public API stubs present.
 - [ ] Test `:module-name=` to avoid URI conflicts.
+- [ ] **Test stub vs. kernel package URI conflict:** Verify how the CFE handles identical `package:my_sdk/my_sdk.dart` declarations in both source stubs (resolved via `.dart_tool/package_config.json`) and imported `.dill`. Test temporary `package_config.json` swapping/unmapping vs. module aliasing.
+- [ ] **Test transitive/diamond dependency version mismatches:** Vendor compiles SDK against `pkg_a: 1.0.0`, consumer application resolves `pkg_a: 1.1.0`. Verify if CFE merges symbols cleanly or fails with AST/signature incompatibilities.
 - [ ] Verify the produced kernel executes correctly in a VM/JIT test where possible.
 - [ ] Verify internal-library imports are still possible or can be rejected.
 - [ ] Record failure modes and diagnostics.
@@ -70,9 +72,10 @@
 ### 3.4 AOT spike
 
 - [ ] Test `--import-dill` with Flutter's AOT pipeline.
-- [ ] If incompatible, test two-phase compilation:
+- [ ] If incompatible (due to `--import-dill` and `--aot` collision), test two-phase compilation:
   - [ ] phase 1: combine source + kernel without `--aot`;
   - [ ] phase 2: AOT/process the combined kernel.
+- [ ] **Two-phase pipeline benchmark:** Verify `frontend_server` with `--from-dill` and `--aot` on the composite kernel, followed by real `gen_snapshot` invocation and execution on the target device/emulator.
 - [ ] Test `--initialize-from-dill` in AOT mode.
 - [ ] Test `--assume-initialize-from-dill-up-to-date`.
 - [ ] Feed the result to `gen_snapshot`.
@@ -87,7 +90,8 @@
 - [ ] Inject the vendor kernel.
 - [ ] Test Android release build first.
 - [ ] Test iOS or macOS desktop after Android.
-- [ ] Test debug/hot-reload behavior and document limitations.
+- [ ] **Test debug and incremental behavior:** Explicitly test `flutter run` with `--incremental`. Document whether hot reload can be salvaged or if debug mode requires a fallback strategy (e.g. hot restart only, vendor-provided debug/mock source, or custom compiler proxy).
+- [ ] **Test CI and native build invocation:** Evaluate behavior when invoked outside the wrapper (e.g. direct Xcode `flutter assemble` or Gradle `./gradlew assembleRelease`).
 - [ ] Test two protected SDKs in one consumer app.
 - [ ] Test native-assets/recorded-uses behavior.
 
