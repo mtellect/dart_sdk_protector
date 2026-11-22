@@ -12,6 +12,7 @@
         "crypto",
         "cryptography",
         "dart_style",
+        "kernel",
         "path",
         "pub_semver",
         "yaml"
@@ -78,6 +79,13 @@
       "name": "path",
       "version": "1.9.1",
       "dependencies": []
+    },
+    {
+      "name": "kernel",
+      "version": "0.0.0",
+      "dependencies": [
+        "_fe_analyzer_shared"
+      ]
     },
     {
       "name": "dart_style",
@@ -362,6 +370,13 @@
       ]
     },
     {
+      "name": "_fe_analyzer_shared",
+      "version": "85.0.0",
+      "dependencies": [
+        "meta"
+      ]
+    },
+    {
       "name": "meta",
       "version": "1.19.0",
       "dependencies": []
@@ -395,13 +410,6 @@
       "version": "3.1.2",
       "dependencies": [
         "typed_data"
-      ]
-    },
-    {
-      "name": "_fe_analyzer_shared",
-      "version": "85.0.0",
-      "dependencies": [
-        "meta"
       ]
     },
     {

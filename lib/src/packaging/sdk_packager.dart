@@ -12,7 +12,7 @@ import '../api/stub_generator.dart';
 import '../config/protector_config.dart';
 import '../kernel/kernel_compiler.dart';
 import '../kernel/toolchain_locator.dart';
-import '../protection/kernel_symbol_renamer.dart';
+import '../protection/kernel_ast_symbol_renamer.dart';
 import '../toolchain/toolchain_compatibility.dart';
 import 'checksums.dart';
 import 'manifest.dart';
@@ -168,16 +168,21 @@ class SdkPackager {
 
       var symbolRenames = const <String, String>{};
       if (config.protection.renameInternalSymbols) {
-        final renamer = KernelSymbolRenamer(
+        final renamer = KernelAstSymbolRenamer(
           config: config,
           projectRoot: projectRoot,
           publicPackage: publicPackage,
         );
-        final renameResult = await renamer.rename(compileResult.kernelFile);
+        final renamedFile = File('${compileResult.kernelFile.path}.ast.tmp');
+        final renameResult = await renamer.rename(
+          compileResult.kernelFile,
+          renamedFile,
+        );
         if (renameResult.renamed) {
-          final bytes = renameResult.kernelFile.readAsBytesSync();
+          renamedFile.renameSync(compileResult.kernelFile.path);
+          final bytes = compileResult.kernelFile.readAsBytesSync();
           compileResult = CompileResult(
-            kernelFile: renameResult.kernelFile,
+            kernelFile: compileResult.kernelFile,
             sha256Hash: sha256.convert(bytes).toString(),
             byteSize: bytes.length,
             compilerOutput: compileResult.compilerOutput,
@@ -196,6 +201,8 @@ class SdkPackager {
           mapFile.writeAsStringSync(
             const JsonEncoder.withIndent('  ').convert(symbolRenames),
           );
+        } else if (renamedFile.existsSync()) {
+          renamedFile.deleteSync();
         }
       }
 

@@ -22,11 +22,11 @@ Patch details: [stock-build-integration.md](./stock-build-integration.md).
 
 - [x] Optional `protection.rename_internal_symbols` and `--rename-symbols`.
 - [x] Public API names preserved.
-- [x] Dependency/string/directive collision checks.
+- [x] AST reference and dynamic-invocation rewriting.
 - [x] Symbol map at `.dart_tool/dart_sdk_protector/symbol_map.json`.
 - [x] Fixture verifies renamed internal names and successful consumer AOT.
 - [x] Automated regression test.
-- [ ] Full kernel AST transformer — deferred; not a Beta 0.0.1 blocker. Plan: [kernel-ast-transformer.md](./kernel-ast-transformer.md).
+- [x] Full kernel AST transformer with vendored `package:kernel`. Details: [kernel-ast-transformer.md](./kernel-ast-transformer.md).
 - [ ] String-literal protection — deferred; technically doable, but only raises reverse-engineering effort.
 
 Details and limits: [protection.md](./protection.md).

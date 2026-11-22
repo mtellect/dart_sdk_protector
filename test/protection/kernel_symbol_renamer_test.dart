@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dart_sdk_protector/dart_sdk_protector.dart';
+import 'package:kernel/kernel.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
 
@@ -62,6 +63,28 @@ void main() {
         expect(_contains(kernel, 'processData'), isTrue);
         expect(_contains(kernel, 'SecretLogic'), isFalse);
         expect(_contains(kernel, 'heavyAlgorithm'), isFalse);
+
+        final component = loadComponentFromBinary(
+          result.compileResult.kernelFile.path,
+        );
+        final vendorClasses = <String>{};
+        final vendorProcedures = <String>{};
+        for (final library in component.libraries) {
+          if (!library.importUri.toString().startsWith('package:my_sdk/')) {
+            continue;
+          }
+          for (final cls in library.classes) {
+            vendorClasses.add(cls.name);
+            for (final procedure in cls.procedures) {
+              vendorProcedures.add(procedure.name.text);
+            }
+          }
+        }
+        expect(vendorClasses, contains('MySDK'));
+        expect(vendorClasses, contains('PublicResult'));
+        expect(vendorClasses, isNot(contains('SecretLogic')));
+        expect(vendorProcedures, contains('processData'));
+        expect(vendorProcedures, isNot(contains('heavyAlgorithm')));
 
         final verification = await PackageVerifier().verify(
           packageDirectory: result.distDirectory,

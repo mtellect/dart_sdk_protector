@@ -56,7 +56,7 @@ licensing:
 | `protection.strategy` | `kernel` in this release. |
 | `protection.embed_source_text` | Must remain `false` for protected distribution. |
 | `protection.strip_debug_metadata` | Disables debug symbol/metadata emission. |
-| `protection.rename_internal_symbols` | Experimental best-effort renaming of selected private/internal kernel symbols. |
+| `protection.rename_internal_symbols` | Kernel AST renaming of internal classes and private/internal members while preserving public API names. |
 | `compatibility.dart_sdk` | Required Dart SDK range. |
 | `compatibility.flutter_sdk` | Required Flutter SDK range. |
 | `distribution.publish_server` | Optional private registry URL. |

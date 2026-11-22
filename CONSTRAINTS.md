@@ -34,10 +34,10 @@ To maintain intellectual honesty, prevent security theater, and ensure sound eng
 
 ### 2.3 Obfuscation Capabilities
 * The vendor build strips source text and debug metadata.
-* Optional experimental kernel symbol renaming (`protection.rename_internal_symbols` or `--rename-symbols`) renames selected private/internal symbols that are unique to the vendor package. Public API names are preserved; dependency collisions, directives, and string literals are skipped.
+* Optional kernel AST symbol renaming (`protection.rename_internal_symbols` or `--rename-symbols`) renames internal classes and private/internal members in vendor libraries. Public API names and external interfaces are preserved; dependency libraries, constructors, setters, operators, enums, and string literals are skipped.
 * String literals remain inspectable in the `.dill` even with symbol renaming.
 * The consumer can pass `--obfuscate` and `--split-debug-info` to Flutter's release build. `gen_snapshot` then renames symbols in the final AOT application.
-* A full kernel AST transformer remains future hardening work; see [docs/protection.md](./docs/protection.md).
+* The full kernel AST transformer is implemented in the toolchain; see [docs/kernel-ast-transformer.md](./docs/kernel-ast-transformer.md).
 
 ---
 
@@ -126,7 +126,7 @@ This section maps every normative constraint to the current implementation or ac
 | Source text removal | Implemented | `--no-embed-source-text`; source-content scan in `build` | Keep source-embedding opt-in prohibited in production |
 | Kernel decompilability | Accepted | Security model and [docs/protection.md](./docs/protection.md) | Do not claim native-framework secrecy |
 | Client-side licensing is advisory | Implemented/documented | `LicenseGate` contract; [docs/licensing.md](./docs/licensing.md) | Enforce sensitive checks server-side |
-| Symbol renaming | Implemented (experimental) | Optional `--rename-symbols`; unique internal names only | Full kernel AST transformer; string protection |
+| Symbol renaming | Implemented | Optional `--rename-symbols`; kernel AST, public API keep set | String-literal protection |
 | Kernel version lock-in | Implemented | Manifest Dart/Flutter constraints; compatibility checks | Vendor CI matrix across supported Flutter versions |
 | Transitive dependency drift | Implemented | Publish preflight lock checks; consumer resolver checks | Minimize public dependencies; test dependency upgrades |
 | `--import-dill` / `--aot` incompatibility | Implemented | Two-phase starter in `app build` | Keep tested against new Flutter releases |

@@ -232,7 +232,7 @@ If Gate 0A or 0B fails, stop and document why. Do not proceed to Phase 2 with an
 
 - [ ] Strip source text.
 - [ ] Strip or separate debug information where supported.
-- [ ] Investigate kernel symbol renaming.
+- [x] Kernel AST symbol renaming.
 - [ ] Investigate string-literal protection.
 - [ ] Ensure no original source paths leak into metadata.
 - [ ] Define what "no original source" means for the artifact.
@@ -442,7 +442,7 @@ If Gate 0A or 0B fails, stop and document why. Do not proceed to Phase 2 with an
 
 - [x] Ed25519 signing and verification.
 - [x] Checksums for every artifact.
-- [ ] Optional symbol renaming (deferred).
+- [x] Optional kernel AST symbol renaming.
 - [ ] Optional string-literal protection (deferred).
 - [x] Source-leak scanner in CI.
 - [x] Reproducible manifest timestamps via `SOURCE_DATE_EPOCH`.

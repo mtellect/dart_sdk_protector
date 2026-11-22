@@ -55,9 +55,9 @@ Consumers therefore must not treat the kernel as unreadable. The security bounda
 
 ---
 
-## 3. Symbol Renaming
+## 3. Kernel AST Symbol Renaming
 
-The vendor build supports optional, experimental kernel symbol renaming:
+The vendor build supports optional kernel AST symbol renaming:
 
 ```yaml
 protection:
@@ -72,27 +72,35 @@ dart_sdk_protector build --rename-symbols
 
 What it does:
 
-- selects internal/private declarations that are safe to rename;
-- keeps every public API name used by the stubs;
-- skips names that appear in dependency sources, directives, string literals, or other declarations;
-- replaces selected names with same-length generated identifiers;
+- loads the compiled `.dill` with a vendored `package:kernel`;
+- builds the public API keep set from the generated API metadata;
+- renames internal classes, private members, and safe internal members in
+  vendor libraries only;
+- rewrites dynamic invocation names that refer to renamed members;
+- recomputes kernel canonical names and serializes a new `.dill`;
 - writes a map to `.dart_tool/dart_sdk_protector/symbol_map.json`.
 
-This is best-effort, not a full kernel AST transformer. It cannot safely rename a
-name that is also used by a dependency, because the byte-level replacement would
-affect dependency symbols too. String literals remain untouched.
+The transformer skips:
+
+- public API names;
+- declarations in `dart:*` and dependency packages;
+- members that override external interfaces;
+- constructors, setters, operators, factories, enum constants, and external
+  native members;
+- string literals;
+- source URIs and source text.
 
 Current limits:
 
 - not encryption;
 - string literals remain inspectable;
-- only names unique to the vendor package are renamed;
 - public API names cannot be renamed;
-- a full kernel transformer is still future work; see [kernel-ast-transformer.md](./kernel-ast-transformer.md).
+- kernel API compatibility is tied to the Dart SDK version;
+- external interface and native symbol names must never be renamed.
 
 The fixture verifies that `SecretLogic`, `heavyAlgorithm`, and `obfuscatedHash`
 are renamed while `MySDK` and `processData` remain, and the consumer AOT pipeline
-still succeeds.
+still succeeds. Details: [kernel-ast-transformer.md](./kernel-ast-transformer.md).
 
 `gen_snapshot --obfuscate` remains a separate consumer-release step for the final
 AOT application.
@@ -117,7 +125,6 @@ The build disables debug symbol and debug metadata emission. A kernel can still 
 
 ## 6. Recommended Next Steps
 
-- Add an optional kernel transformer for private symbol renaming.
 - Add an artifact integrity signature and pin the public key in consumer verification.
 - Evaluate AOT `--obfuscate` in the consumer build shim and record the resulting obfuscation map if the vendor needs crash symbolication.
 - Keep sensitive logic and entitlement decisions server-side.

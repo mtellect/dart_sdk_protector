@@ -22,8 +22,8 @@ See [PLAN_PROGRESS.md](../PLAN_PROGRESS.md) for phase-level status, [PLANS.md](.
    - Fallback: maintain a small Flutter tool fork.
 
 2. **Kernel hardening**
-   - Experimental private-symbol renaming is implemented for unique internal names.
-   - Full kernel AST transformer and string-literal protection remain future work.
+   - Kernel AST symbol renaming is implemented with vendored `package:kernel`.
+   - String-literal protection remains future work.
    - Continued source-leak and integrity checks.
 
 3. **Developer experience**

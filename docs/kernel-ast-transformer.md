@@ -1,24 +1,23 @@
 # Full Kernel AST Transformer
 
-- **Status:** Design / not implemented
-- **Current fallback:** best-effort byte-level renaming (`--rename-symbols`)
+- **Status:** Implemented
+- **Entry point:** `--rename-symbols` / `protection.rename_internal_symbols`
 - **Goal:** safely rename private/internal kernel declarations without corrupting
   dependencies or public API names
 
 ---
 
-## 1. Why the current renamer is not enough
+## 1. Why an AST transformer
 
-The current implementation uses same-length byte replacement in the kernel string
-table. It is deliberately conservative:
+A byte-level renamer cannot safely distinguish a vendor declaration from a
+dependency symbol with the same text, and it cannot update kernel references or
+dynamic invocation names. The AST transformer operates on vendor libraries only:
 
-- skips names that appear in dependency sources;
-- skips names that are substrings of public/other names;
-- skips names in directives or string literals;
-- skips non-private members of classes with external supertypes.
-
-That means it cannot rename many useful symbols, and it cannot reason about
-kernel references. A full AST transformer removes those limitations.
+- it renames declarations, not arbitrary bytes;
+- it preserves public API names;
+- it updates dynamic invocation names for renamed members;
+- it recomputes canonical names before serialization;
+- it does not modify dependency libraries.
 
 
 ## 1.1 Comparison to JAR/AAR/Xcode frameworks
@@ -72,7 +71,7 @@ public/internal symbol model
 rename private/internal declarations
     |
     v
-component.computeCanonicalNames()
+clear renamed canonical names
     |
     v
 BinaryPrinter -> transformed .dill
@@ -126,9 +125,10 @@ Preserve:
 Renaming AST declarations is not only a string-table edit.
 
 - Update the declaration name.
-- Recompute canonical names after mutation.
-- Ensure every `Reference`/`CanonicalName` resolves to the updated declaration.
-- Re-serialize with `BinaryPrinter`.
+- Remove the old canonical name from its parent.
+- Clear the declaration reference's canonical name.
+- Update dynamic invocation `Name` objects that refer to renamed members.
+- Re-serialize with `BinaryPrinter`, which recomputes the link table.
 - Verify by loading the output again and traversing references.
 
 The safest implementation starts with class names and private procedures/fields,
@@ -172,7 +172,27 @@ After `KernelCompiler.compile`:
 
 No consumer changes are required.
 
-## 9. Risks
+## 9. Implementation status
+
+Implemented in `lib/src/protection/kernel_ast_symbol_renamer.dart` using the
+vendored `package:kernel` at `third_party/kernel` (Dart SDK 3.14.0).
+
+Current scope:
+
+- internal class names;
+- private fields and procedures;
+- safe non-private members of internal classes with no external supertypes;
+- top-level private fields and procedures;
+- dynamic invocation name replacement for renamed members.
+
+Not yet implemented:
+
+- constructors, setters, operators, factories;
+- enums;
+- extension and extension-type declarations;
+- string-literal encoding.
+
+## 10. Risks
 
 - Kernel AST API is unstable across Dart versions.
 - External interface overrides are easy to break.
@@ -182,39 +202,12 @@ No consumer changes are required.
 - Native/FFI symbol names must never be renamed.
 - Full string protection is not equivalent to encryption.
 
-## 10. Recommendation
+## 11. Recommendation
 
-Keep the current best-effort renamer for Beta 0.0.1.
+The AST transformer is now the default implementation for `--rename-symbols`.
+It was validated with the fixture and a macOS Flutter consumer AOT build.
 
-Implement the full transformer as a separate hardening milestone:
-
-1. no-op load/serialize spike;
-2. class-name renaming;
-3. private-member renaming;
-4. safe internal member renaming;
-5. optional literal encoding.
-
-Do not ship the AST transformer until the full fixture and Flutter consumer AOT
-tests pass.
-
-### Is it overkill?
-
-For Beta 0.0.1, yes — the full AST transformer is **not a launch blocker**.
-
-- The source is already removed.
-- The current renamer handles unique internal names.
-- Consumer release builds can use `--obfuscate` / `--split-debug-info`.
-- The Flutter patch and private-registry workflow are higher-value priorities.
-
-A full transformer becomes worthwhile when:
-
-- customers explicitly require stronger protection against SDK consumers with
-  access to the `.dill`;
-- the SDK contains high-value client-side algorithms that cannot move to a
-  backend;
-- the vendor is prepared to maintain a Dart-version-pinned kernel dependency.
-
-String-literal protection is even lower priority. The decoder/key remain in the
+String-literal protection remains deferred. The decoder/key remain in the
 client, so it raises effort but does not provide real secrecy. Server-side logic
 is the stronger answer.
 

@@ -37,6 +37,8 @@ dart_sdk_protector/
 │   └── vendor_ci/          # Vendor release workflow template
 ├── tool/
 │   └── patches/            # Proposed Flutter tool patch
+├── third_party/
+│   └── kernel/             # Vendored Dart SDK kernel AST package
 ├── lib/
 │   └── src/                # CLI, API analyzer, kernel, packaging, consumer, licensing
 └── test/
@@ -51,5 +53,6 @@ dart_sdk_protector/
 - `examples/` contains runnable vendor, consumer, server-side, and licensing examples.
 - `test/fixtures/protected_sdk/` contains the internal vendor and packaged SDK integration fixture.
 - `tool/` contains patch proposals and development helpers.
+- `third_party/kernel/` contains the vendored Dart SDK kernel AST package used by symbol renaming.
 - `lib/src/` contains the CLI, analyzer, kernel compiler, packager, consumer integration, and optional licensing contract.
 - `test/` mirrors the library areas and includes end-to-end integration tests.

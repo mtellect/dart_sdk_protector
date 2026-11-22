@@ -79,7 +79,7 @@
 - [x] **5.2 Protection options:**
   - Source text is stripped and verified by scanning the kernel for complete source-file contents.
   - Debug symbols and debug metadata are disabled.
-  - Kernel symbol renaming and string-literal protection investigated; documented in [docs/protection.md](./docs/protection.md).
+  - Kernel AST symbol renaming implemented with vendored `package:kernel`; string-literal protection documented in [docs/protection.md](./docs/protection.md).
 - [x] **5.3 Package assembly:**
   - Atomic staging directory and dist replacement.
   - Public stubs, kernel artifact, manifest, API metadata, checksums, pubspec, and docs.
@@ -104,7 +104,7 @@
 - The vendor package is now produced with a single `dart_sdk_protector build` command.
 - Packages can be verified without consumer integration: `dart_sdk_protector verify --package dist`.
 - Dependency-drift validation is deferred to the consumer integration phase, where the consumer package graph is available.
-- Kernel symbol renaming remains future hardening work; `--obfuscate` currently applies at `gen_snapshot` time in the consumer build.
+- Kernel AST symbol renaming is implemented; string-literal protection remains future hardening work. `--obfuscate` also applies at `gen_snapshot` time in the consumer build.
 
 ---
 
@@ -227,11 +227,12 @@
 
 ### Beta 0.0.1 — Upstream, Hardening, and Vendor Distribution
 - [x] Flutter tool patch proposal and `--stock-build`.
-- [x] Experimental kernel symbol renaming for unique internal names.
+- [x] Kernel AST symbol renaming with vendored `package:kernel`.
 - [x] Regression test verifying public names remain and internal names are renamed.
 - [x] Vendor CI/private-registry workflow template.
 - [ ] Upstream Flutter patch accepted.
-- [ ] Full kernel AST transformer and string-literal protection.
+- [x] Full kernel AST transformer.
+- [ ] String-literal protection.
 - [ ] Exercise the vendor workflow against a real private registry.
 - [ ] Verify the patched stock build on all supported Flutter targets.
 
