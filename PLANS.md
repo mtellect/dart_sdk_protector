@@ -650,7 +650,7 @@ dart_sdk_protector/
 - [ ] Minimum symbol obfuscation required for V1.
 - [ ] Licensing example scope: interface only vs working server/client.
 - [ ] Supported Flutter version policy: latest stable only or a range.
-- [ ] Name of the public API annotation and package.
+- [x] Name of the public API annotation and package.
 
 ---
 
