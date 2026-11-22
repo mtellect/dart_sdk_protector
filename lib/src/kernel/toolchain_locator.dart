@@ -52,13 +52,10 @@ class ToolchainLocator {
       );
     }
 
-    final genSnapshotName = Platform.isWindows
-        ? 'gen_snapshot.exe'
-        : 'gen_snapshot';
-    final genSnapshot = _findFileInEngineDir(engineDir, genSnapshotName);
+    final genSnapshot = findGenSnapshot(engineDir);
     if (genSnapshot == null) {
-      throw FormatException(
-        'Could not locate $genSnapshotName in Flutter engine cache.',
+      throw const FormatException(
+        'Could not locate gen_snapshot in the Flutter engine cache.',
       );
     }
 
@@ -169,12 +166,50 @@ class ToolchainLocator {
     return null;
   }
 
+  static String? findGenSnapshot(Directory engineDir) {
+    final arch = _hostArch();
+    final names = <String>[
+      if (Platform.isWindows) 'gen_snapshot_$arch.exe',
+      'gen_snapshot_$arch',
+      if (Platform.isWindows) 'gen_snapshot.exe',
+      'gen_snapshot',
+      if (Platform.isWindows) 'gen_snapshot_x64.exe',
+      'gen_snapshot_x64',
+      if (Platform.isWindows) 'gen_snapshot_arm64.exe',
+      'gen_snapshot_arm64',
+      if (Platform.isWindows) 'gen_snapshot_ia32.exe',
+      'gen_snapshot_ia32',
+    ];
+
+    for (final name in names) {
+      final candidate = _findFileInEngineDir(engineDir, name);
+      if (candidate != null) return candidate;
+    }
+    return null;
+  }
+
+  static String _hostArch() {
+    final version = Platform.version.toLowerCase();
+    if (version.contains('arm64') || version.contains('aarch64')) {
+      return 'arm64';
+    }
+    if (version.contains('ia32') || version.contains('x86 ')) {
+      return 'ia32';
+    }
+    return 'x64';
+  }
+
   static String? _findFileInEngineDir(Directory engineDir, String filename) {
-    for (final entity in engineDir.listSync()) {
-      if (entity is Directory) {
-        final candidate = File(p.join(entity.path, filename));
-        if (candidate.existsSync()) return candidate.path;
-      }
+    final directories = engineDir.listSync().whereType<Directory>().toList();
+    directories.sort((a, b) {
+      final aProfile = a.path.contains('-profile') ? 1 : 0;
+      final bProfile = b.path.contains('-profile') ? 1 : 0;
+      return aProfile.compareTo(bProfile);
+    });
+
+    for (final directory in directories) {
+      final candidate = File(p.join(directory.path, filename));
+      if (candidate.existsSync()) return candidate.path;
     }
     return null;
   }

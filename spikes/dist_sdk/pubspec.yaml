@@ -1,11 +1,11 @@
 name: my_sdk
-description: Protected vendor SDK (public API stubs + kernel)
+description: "A proprietary vendor SDK for testing kernel protection"
 version: 1.0.0
-publish_to: none
 
 environment:
-  sdk: '>=3.14.0 <4.0.0'
+  sdk: ">=3.14.0 <4.0.0"
+  flutter: ">=3.50.0"
 
 dependencies:
   flutter:
-    sdk: flutter
+    sdk: "flutter"

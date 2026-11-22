@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-22T11:21:31.335933Z",
+  "protected_packages": [
+    {
+      "name": "my_sdk",
+      "root": "/Users/mapps/PlayGround/dart_sdk_protector/spikes/dist_sdk",
+      "kernels": [
+        {
+          "target": "flutter",
+          "path": "/Users/mapps/PlayGround/dart_sdk_protector/spikes/dist_sdk/kernel/flutter/my_sdk.dill",
+          "sha256": "627ed1ed4be79f951df44b36217b659f8d051c7ddc0430b240e9b8e6fa980a12"
+        }
+      ],
+      "public_import_allowlist": [
+        "package:my_sdk/my_sdk.dart"
+      ]
+    }
+  ]
+}

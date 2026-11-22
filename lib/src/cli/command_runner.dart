@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:args/command_runner.dart';
 
 import 'commands/analyze_command.dart';
+import 'commands/app_command.dart';
 import 'commands/build_command.dart';
 import 'commands/doctor_command.dart';
 import 'commands/init_command.dart';
@@ -38,6 +39,7 @@ class ProtectorCommandRunner extends CommandRunner<int> {
     addCommand(BuildCommand(logger: logger));
     addCommand(VerifyCommand(logger: logger));
     addCommand(KeygenCommand(logger: logger));
+    addCommand(AppCommand(logger: logger));
     addCommand(DoctorCommand(logger: logger));
   }
 

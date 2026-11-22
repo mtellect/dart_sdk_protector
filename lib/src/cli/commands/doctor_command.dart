@@ -1,5 +1,8 @@
 import 'dart:io';
+
 import 'package:args/command_runner.dart';
+
+import '../../kernel/toolchain_locator.dart';
 import '../logger.dart';
 
 class DoctorCommand extends Command<int> {
@@ -7,7 +10,8 @@ class DoctorCommand extends Command<int> {
   final String name = 'doctor';
 
   @override
-  final String description = 'Diagnoses the local Dart/Flutter environment and toolchain artifacts.';
+  final String description =
+      'Diagnoses the local Dart/Flutter environment and toolchain artifacts.';
 
   final Logger logger;
 
@@ -21,7 +25,9 @@ class DoctorCommand extends Command<int> {
 
     // 1. Dart SDK version
     final dartVersion = Platform.version.split(' ').first;
-    logger.success('Dart SDK: $dartVersion on ${Platform.operatingSystem} (${Platform.version})');
+    logger.success(
+      'Dart SDK: $dartVersion on ${Platform.operatingSystem} (${Platform.version})',
+    );
 
     // 2. Flutter SDK check
     final flutterRoot = Platform.environment['FLUTTER_ROOT'];
@@ -34,7 +40,9 @@ class DoctorCommand extends Command<int> {
     // 3. dartaotruntime
     final currentDart = File(Platform.resolvedExecutable);
     final dartBin = currentDart.parent;
-    final siblingName = Platform.isWindows ? 'dartaotruntime.exe' : 'dartaotruntime';
+    final siblingName = Platform.isWindows
+        ? 'dartaotruntime.exe'
+        : 'dartaotruntime';
     final aotRuntime = File('${dartBin.path}/$siblingName');
 
     if (aotRuntime.existsSync()) {
@@ -54,19 +62,24 @@ class DoctorCommand extends Command<int> {
     if (engineDir.existsSync()) {
       for (final entity in engineDir.listSync()) {
         if (entity is Directory) {
-          final fsCandidate = File('${entity.path}/frontend_server_aot.dart.snapshot');
+          final fsCandidate = File(
+            '${entity.path}/frontend_server_aot.dart.snapshot',
+          );
           if (fsCandidate.existsSync()) frontendServer = fsCandidate;
-
-          final gsCandidate = File('${entity.path}/${Platform.isWindows ? 'gen_snapshot.exe' : 'gen_snapshot'}');
-          if (gsCandidate.existsSync()) genSnapshot = gsCandidate;
         }
       }
+      final gsPath = ToolchainLocator.findGenSnapshot(engineDir);
+      if (gsPath != null) genSnapshot = File(gsPath);
     }
 
     if (frontendServer != null) {
-      logger.success('frontend_server_aot snapshot: Found at ${frontendServer.path}');
+      logger.success(
+        'frontend_server_aot snapshot: Found at ${frontendServer.path}',
+      );
     } else {
-      logger.error('frontend_server_aot snapshot: Not found in engine artifacts.');
+      logger.error(
+        'frontend_server_aot snapshot: Not found in engine artifacts.',
+      );
       allHealthy = false;
     }
 
@@ -78,7 +91,9 @@ class DoctorCommand extends Command<int> {
     }
 
     // 5. Patched SDK
-    final patchedSdk = Directory('${engineDir.path}/common/flutter_patched_sdk');
+    final patchedSdk = Directory(
+      '${engineDir.path}/common/flutter_patched_sdk',
+    );
     if (patchedSdk.existsSync()) {
       logger.success('flutter_patched_sdk: Found at ${patchedSdk.path}');
     } else {
@@ -88,10 +103,14 @@ class DoctorCommand extends Command<int> {
 
     stdout.writeln();
     if (allHealthy) {
-      logger.success('All required toolchain components are available and operational.');
+      logger.success(
+        'All required toolchain components are available and operational.',
+      );
       return 0;
     } else {
-      logger.warn('Some toolchain components are missing. Ensure Flutter is installed and run `flutter precache`.');
+      logger.warn(
+        'Some toolchain components are missing. Ensure Flutter is installed and run `flutter precache`.',
+      );
       return 1;
     }
   }

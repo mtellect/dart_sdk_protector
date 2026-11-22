@@ -17,6 +17,41 @@ void main() {
       expect(code, equals(0));
     });
 
+    test('registers app commands', () {
+      expect(runner.commands.keys, contains('app'));
+    });
+
+    test('app build --clean removes shim state', () async {
+      final tempDir = Directory.systemTemp.createTempSync('protector_app_');
+      try {
+        final code = await runner.run([
+          'app',
+          'build',
+          '--project',
+          tempDir.path,
+          '--clean',
+        ]);
+        expect(code, equals(0));
+      } finally {
+        tempDir.deleteSync(recursive: true);
+      }
+    });
+
+    test('app init fails without a consumer package config', () async {
+      final tempDir = Directory.systemTemp.createTempSync('protector_app_');
+      try {
+        final code = await runner.run([
+          'app',
+          'init',
+          '--project',
+          tempDir.path,
+        ]);
+        expect(code, equals(1));
+      } finally {
+        tempDir.deleteSync(recursive: true);
+      }
+    });
+
     test('doctor returns exit code 0', () async {
       final code = await runner.run(['doctor']);
       expect(code, equals(0));
