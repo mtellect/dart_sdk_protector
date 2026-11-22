@@ -1,0 +1,1 @@
+{"version":2,"entries":[{"package":"my_sdk","rootUri":"../../vendor_sdk/","packageUri":"lib/"},{"package":"consumer_app","rootUri":"../","packageUri":"lib/"}]}
