@@ -20,6 +20,29 @@ table. It is deliberately conservative:
 That means it cannot rename many useful symbols, and it cannot reason about
 kernel references. A full AST transformer removes those limitations.
 
+
+## 1.1 Comparison to JAR/AAR/Xcode frameworks
+
+This is a normal practice in other ecosystems, with different mechanisms.
+
+| Ecosystem | Artifact | Comparable technique |
+| --- | --- | --- |
+| Java/JVM | JAR | ProGuard/R8: class/member renaming, repackaging, shrinking |
+| Android | AAR / DEX | R8/D8, ProGuard rules, resource shrinking, optional string protection |
+| iOS/macOS | XCFramework / Framework | Native machine code; symbol stripping, dead-code stripping, LTO, visibility controls |
+| Dart/Flutter | `.dill` kernel | Kernel AST transformer: rename internal classes/members, preserve public keep rules |
+
+The Dart kernel transformer is most similar to **ProGuard/R8**:
+
+- public API names are “keep rules”;
+- private/internal names are renamed;
+- package/type structure may be rewritten;
+- debug metadata can be removed;
+- string literals require a separate pass and are not automatically secret.
+
+An Xcode framework is different: it is already native machine code. Apple tooling strips
+symbols and optimizes code, but it does not operate on a Dart-like AST.
+
 ## 2. Required library
 
 Use `package:kernel` from the Dart SDK, pinned to the same Dart version as the
@@ -173,3 +196,28 @@ Implement the full transformer as a separate hardening milestone:
 
 Do not ship the AST transformer until the full fixture and Flutter consumer AOT
 tests pass.
+
+### Is it overkill?
+
+For Beta 0.0.1, yes — the full AST transformer is **not a launch blocker**.
+
+- The source is already removed.
+- The current renamer handles unique internal names.
+- Consumer release builds can use `--obfuscate` / `--split-debug-info`.
+- The Flutter patch and private-registry workflow are higher-value priorities.
+
+A full transformer becomes worthwhile when:
+
+- customers explicitly require stronger protection against SDK consumers with
+  access to the `.dill`;
+- the SDK contains high-value client-side algorithms that cannot move to a
+  backend;
+- the vendor is prepared to maintain a Dart-version-pinned kernel dependency.
+
+String-literal protection is even lower priority. The decoder/key remain in the
+client, so it raises effort but does not provide real secrecy. Server-side logic
+is the stronger answer.
+
+The JAR/AAR analogy is still valid: ProGuard/R8 is normal for release JAR/AAR,
+but it is a hardening layer, not a guarantee. Xcode frameworks rely on native
+compilation and symbol stripping instead; they do not use a Dart-like AST.

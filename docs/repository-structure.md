@@ -12,6 +12,7 @@ dart_sdk_protector/
 │   ├── quickstart.md
 │   ├── configuration.md
 │   ├── publishing.md
+│   ├── private-registry.md
 │   ├── consumer-integration.md
 │   ├── licensing.md
 │   ├── troubleshooting.md

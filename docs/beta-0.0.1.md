@@ -26,8 +26,8 @@ Patch details: [stock-build-integration.md](./stock-build-integration.md).
 - [x] Symbol map at `.dart_tool/dart_sdk_protector/symbol_map.json`.
 - [x] Fixture verifies renamed internal names and successful consumer AOT.
 - [x] Automated regression test.
-- [ ] Full kernel AST transformer. Plan: [kernel-ast-transformer.md](./kernel-ast-transformer.md).
-- [ ] String-literal protection.
+- [ ] Full kernel AST transformer — deferred; not a Beta 0.0.1 blocker. Plan: [kernel-ast-transformer.md](./kernel-ast-transformer.md).
+- [ ] String-literal protection — deferred; technically doable, but only raises reverse-engineering effort.
 
 Details and limits: [protection.md](./protection.md).
 
@@ -37,10 +37,10 @@ Details and limits: [protection.md](./protection.md).
 - [x] Local release script: `examples/vendor_ci/scripts/release.sh`.
 - [x] Signed build, strict verification, private-registry publish.
 - [x] Reproducible timestamp and Flutter version matrix template.
-- [ ] Exercise against a real private registry in CI.
-- [ ] Document each registry's credential setup.
+- [ ] Exercise against a real private registry in CI — doable; blocked on registry credentials, not code.
+- [x] Document each registry's credential setup: [private-registry.md](./private-registry.md).
 
-Guide: [ci.md](./ci.md) and [publishing.md](./publishing.md).
+Guides: [ci.md](./ci.md), [publishing.md](./publishing.md), and [private-registry.md](./private-registry.md).
 
 ## Acceptance criteria
 
