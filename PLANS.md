@@ -1,0 +1,669 @@
+# Dart SDK Protector — Implementation Plan and Progress
+
+- **Status:** Phase 0 not started; specification drafted
+- **Last updated:** 2026-11-22
+- **Specification:** [SPECS.md](./SPECS.md)
+- **Progress legend:** `[ ]` pending, `[-]` in progress, `[x]` done, `[!]` blocked
+
+---
+
+## 1. Current State
+
+- Repository created with no code.
+- `SPECS.md` written with product scope, research, decisions, architecture, and constraints.
+- No compiler spike has been executed yet.
+- No CLI, analyzer, packager, or licensing code exists.
+- The first technical gate is Phase 0: prove that a vendor kernel can be combined into a Flutter consumer build with the installed toolchain.
+
+**Do not build the full CLI before Phase 0 passes.** The result determines whether the MVP uses a build shim, a Flutter tool patch, or a different compilation strategy.
+
+---
+
+## 2. Milestones
+
+| Milestone | Goal | Exit criteria | Status |
+| --- | --- | --- | --- |
+| M0 | Feasibility proven | A consumer Flutter release build runs with a vendor kernel and without vendor source | `[ ]` |
+| M1 | Public API extraction | Analyzer CLI produces public stubs and detects leaks | `[ ]` |
+| M2 | Protected package | `build` produces dist package with kernel, stubs, manifest, and checksums | `[ ]` |
+| M3 | Consumer integration | Generated shim builds and runs the consumer app on the primary target | `[ ]` |
+| M4 | Distribution and integrity | Verify/sign/publish workflow works with a private registry | `[ ]` |
+| M5 | Optional licensing example | Vendor-defined licensing hook and example server/client work independently | `[ ]` |
+| M6 | Seamless toolchain | Stock-like Flutter build or maintained tool patch consumes protected packages | `[ ]` |
+
+---
+
+## 3. Phase 0 — Feasibility Spike
+
+**Goal:** Determine the viable compilation and integration model.
+
+**Timebox:** 2–4 working days.
+
+### 3.1 Environment baseline
+
+- [ ] Record exact Dart, Flutter, engine, and frontend-server versions.
+- [ ] Locate the Flutter patched SDK for the target platform.
+- [ ] Record frontend-server capabilities and option compatibility constraints.
+- [ ] Confirm available Android/iOS/macOS build tooling.
+- [ ] Create a reproducible spike script or Makefile.
+
+### 3.2 Kernel compilation spike
+
+- [ ] Create a minimal vendor SDK with public and internal libraries.
+- [ ] Create a compile entrypoint that reaches all implementation libraries.
+- [ ] Compile the SDK to `sdk.dill` with the Flutter target.
+- [ ] Compile with `--no-embed-source-text`.
+- [ ] Test `--no-link-platform`.
+- [ ] Inspect the kernel for embedded source text and symbols.
+- [ ] Record artifact sizes and compile times.
+
+### 3.3 Consumer import spike
+
+- [ ] Create a minimal consumer app importing the SDK public API.
+- [ ] Compile the consumer with `--import-dill=sdk.dill`.
+- [ ] Test with and without public API stubs present.
+- [ ] Test `:module-name=` to avoid URI conflicts.
+- [ ] Verify the produced kernel executes correctly in a VM/JIT test where possible.
+- [ ] Verify internal-library imports are still possible or can be rejected.
+- [ ] Record failure modes and diagnostics.
+
+### 3.4 AOT spike
+
+- [ ] Test `--import-dill` with Flutter's AOT pipeline.
+- [ ] If incompatible, test two-phase compilation:
+  - [ ] phase 1: combine source + kernel without `--aot`;
+  - [ ] phase 2: AOT/process the combined kernel.
+- [ ] Test `--initialize-from-dill` in AOT mode.
+- [ ] Test `--assume-initialize-from-dill-up-to-date`.
+- [ ] Feed the result to `gen_snapshot`.
+- [ ] Build and run a release app on the primary target.
+- [ ] Verify public API behavior and absence of vendor source.
+
+### 3.5 Flutter integration spike
+
+- [ ] Write a minimal frontend-server starter script.
+- [ ] Verify Flutter invokes it through `--frontend-server-starter-path`.
+- [ ] Proxy the frontend-server protocol without breaking Flutter.
+- [ ] Inject the vendor kernel.
+- [ ] Test Android release build first.
+- [ ] Test iOS or macOS desktop after Android.
+- [ ] Test debug/hot-reload behavior and document limitations.
+- [ ] Test two protected SDKs in one consumer app.
+- [ ] Test native-assets/recorded-uses behavior.
+
+### 3.6 Security and leak spike
+
+- [ ] Search the kernel for embedded source paths and source text.
+- [ ] Record what identifiers and strings remain.
+- [ ] Test whether AOT `--obfuscate` removes names from the final app.
+- [ ] Evaluate kernel symbol-renaming options for a later phase.
+- [ ] Define the public-import allowlist enforcement point.
+
+### 3.7 Phase 0 deliverables
+
+- [ ] `docs/feasibility.md` with experiment results.
+- [ ] Spike scripts and example projects under `spikes/`.
+- [ ] Decision record: which compilation model is selected.
+- [ ] Known limitations and unsupported targets.
+- [ ] Recommendation for Phase 1 and Phase 2 scope.
+
+### 3.8 Phase 0 exit gates
+
+- **Gate 0A:** The vendor kernel can be imported into a consumer kernel without vendor source.
+- **Gate 0B:** A consumer release build runs on at least one primary target.
+- **Gate 0C:** The integration path is stable enough to automate.
+- **Gate 0D:** The public API can be represented by stubs without breaking compilation.
+
+If Gate 0A or 0B fails, stop and document why. Do not proceed to Phase 2 with an unproven compiler path.
+
+---
+
+## 4. Phase 1 — Public API Extraction
+
+**Goal:** Build a reliable public API model and stub generator.
+
+### 4.1 Project foundation
+
+- [ ] Create the Dart CLI package.
+- [ ] Configure `analysis_options.yaml`.
+- [ ] Add dependencies: `analyzer`, `args`, `yaml`, `path`, `dart_style`, `crypto`.
+- [ ] Add test tooling.
+- [ ] Add `bin/dart_sdk_protector.dart`.
+- [ ] Add command dispatch and exit-code handling.
+- [ ] Add logging with normal/verbose modes.
+
+### 4.2 Configuration
+
+- [ ] Define `protector.yaml` schema.
+- [ ] Parse and validate:
+  - name;
+  - entrypoint;
+  - output directory;
+  - public API include/exclude rules;
+  - annotation name;
+  - protection options;
+  - compatibility constraints;
+  - distribution options;
+  - licensing mode.
+- [ ] Provide `init` to generate a starter configuration.
+- [ ] Provide clear validation errors with file/line context.
+
+### 4.3 Analyzer model
+
+- [ ] Resolve the entrypoint library with `AnalysisContextCollection`.
+- [ ] Traverse exported namespaces.
+- [ ] Model libraries, classes, mixins, extensions, enums, typedefs, and extension types.
+- [ ] Model constructors, factories, methods, operators, fields, getters, and setters.
+- [ ] Model generics, bounds, defaults, annotations, and docs.
+- [ ] Model public supertypes and implemented interfaces.
+- [ ] Handle export `show`/`hide`.
+- [ ] Handle `@internal` and configured public annotations.
+
+### 4.4 Leak detection
+
+- [ ] Detect private/internal types in public signatures.
+- [ ] Detect internal supertypes that cannot be represented safely.
+- [ ] Detect internal libraries exported transitively.
+- [ ] Detect unsupported platform library dependencies.
+- [ ] Decide whether each issue is an error or warning.
+- [ ] Add suppression syntax if needed.
+
+### 4.5 Stub generation
+
+- [ ] Generate stable, formatted Dart stubs.
+- [ ] Preserve package URIs and public type relationships.
+- [ ] Generate non-functional bodies for absent implementation.
+- [ ] Preserve docs and safe annotations.
+- [ ] Add a generated-file header.
+- [ ] Ensure the output passes `dart analyze`.
+
+### 4.6 API metadata
+
+- [ ] Define `api.json` schema.
+- [ ] Include public declarations and signatures.
+- [ ] Include an API hash.
+- [ ] Include public import allowlist.
+- [ ] Add a version field for future schema changes.
+
+### 4.7 Tests
+
+- [ ] Unit tests for each declaration type.
+- [ ] Golden tests for generated stubs.
+- [ ] Tests for generics, defaults, operators, extensions, and enums.
+- [ ] Tests for export filtering.
+- [ ] Tests for accidental exposure.
+- [ ] Tests for malformed configuration.
+- [ ] Integration test against a realistic sample SDK.
+
+### 4.8 Phase 1 deliverables
+
+- [ ] `dart_sdk_protector init`.
+- [ ] Analyzer that produces an API model.
+- [ ] Stub generator.
+- [ ] `api.json` generator.
+- [ ] Leak detector.
+- [ ] Tests and documentation.
+
+---
+
+## 5. Phase 2 — Kernel Compilation and Packaging
+
+**Goal:** Produce a protected package from a vendor SDK.
+
+### 5.1 Compiler integration
+
+- [ ] Locate the Flutter patched SDK and frontend server for the active toolchain.
+- [ ] Validate Dart/Flutter versions.
+- [ ] Generate the implementation compile entrypoint.
+- [ ] Compile with the proven Phase 0 strategy.
+- [ ] Disable source embedding.
+- [ ] Capture compiler diagnostics.
+- [ ] Support multiple targets where applicable.
+- [ ] Record compile metadata and hashes.
+- [ ] Make the compiler step testable without Flutter where possible.
+
+### 5.2 Protection options
+
+- [ ] Strip source text.
+- [ ] Strip or separate debug information where supported.
+- [ ] Investigate kernel symbol renaming.
+- [ ] Investigate string-literal protection.
+- [ ] Ensure no original source paths leak into metadata.
+- [ ] Define what "no original source" means for the artifact.
+
+### 5.3 Package assembly
+
+- [ ] Generate the dist directory layout.
+- [ ] Copy public stubs into `lib/`.
+- [ ] Write the kernel artifact into `kernel/<target>/`.
+- [ ] Write `metadata/sdk_manifest.json`.
+- [ ] Write `metadata/api.json`.
+- [ ] Write `metadata/checksums.json`.
+- [ ] Copy or generate `pubspec.yaml` with dependency metadata.
+- [ ] Include README, LICENSE, and CHANGELOG where configured.
+- [ ] Exclude all vendor implementation source.
+- [ ] Validate the resulting package with a leak scan.
+
+### 5.4 Manifest and signing
+
+- [ ] Define manifest schema versioning.
+- [ ] Include Dart/Flutter constraints.
+- [ ] Include target list.
+- [ ] Include artifact checksums.
+- [ ] Include public API hash.
+- [ ] Include dependency constraints.
+- [ ] Include licensing mode.
+- [ ] Add optional Ed25519 signing.
+- [ ] Add key ID and public-key metadata.
+- [ ] Add `verify` command for checksums and signatures.
+
+### 5.5 Compatibility checks
+
+- [ ] Reject unsupported targets.
+- [ ] Reject incompatible Dart/Flutter versions.
+- [ ] Reject dependency mismatches where detectable.
+- [ ] Provide actionable error messages.
+- [ ] Add a strict API compatibility mode.
+
+### 5.6 Tests
+
+- [ ] Golden test for dist layout.
+- [ ] Test that private source is absent.
+- [ ] Test that kernel contains no embedded source text.
+- [ ] Test manifest generation.
+- [ ] Test checksum and signature validation.
+- [ ] Test version mismatch errors.
+- [ ] Test a sample SDK end to end.
+
+### 5.7 Phase 2 deliverables
+
+- [ ] Working `build` command.
+- [ ] Protected package layout.
+- [ ] Manifest and checksums.
+- [ ] `verify` command.
+- [ ] Compiler and packaging tests.
+
+---
+
+## 6. Phase 3 — Consumer Build Integration
+
+**Goal:** Make a protected SDK usable from a consumer application.
+
+### 6.1 Consumer registration
+
+- [ ] `app init` detects/protected packages in the consumer project.
+- [ ] Register the shim configuration.
+- [ ] Generate a stable shim entrypoint.
+- [ ] Validate manifest compatibility at registration.
+- [ ] Add a `doctor` check for missing toolchain pieces.
+
+### 6.2 Frontend server shim
+
+- [ ] Implement the Phase 0 starter/proxy design.
+- [ ] Pass through normal Flutter frontend-server arguments.
+- [ ] Inject protected kernel modules.
+- [ ] Support one or more protected SDKs.
+- [ ] Preserve diagnostics and exit codes.
+- [ ] Handle cancellation and cleanup.
+- [ ] Avoid leaking temporary paths into the final app.
+
+### 6.3 Public import enforcement
+
+- [ ] Read the public import allowlist from `api.json`.
+- [ ] Scan consumer Dart imports.
+- [ ] Reject imports of internal SDK libraries.
+- [ ] Allow documented public sub-libraries.
+- [ ] Test `show`/`hide` edge cases.
+- [ ] Ensure error messages name the offending file and line.
+
+### 6.4 Build command
+
+- [ ] `app build -- <flutter build args>`.
+- [ ] Support Android release first.
+- [ ] Add iOS/macOS/desktop after Android is proven.
+- [ ] Preserve Gradle/Xcode packaging.
+- [ ] Print the effective frontend-server invocation in verbose mode.
+- [ ] Add a dry-run mode.
+- [ ] Add a clean-up mode for shim state.
+
+### 6.5 Debug and development mode
+
+- [ ] Test `flutter run` behavior.
+- [ ] Determine whether hot reload can work with stubs + kernel.
+- [ ] Document the supported debug workflow.
+- [ ] Provide a clear failure mode when protected debug builds are unsupported.
+- [ ] Consider a vendor-approved debug artifact path.
+
+### 6.6 Integration tests
+
+- [ ] Consumer app with one protected SDK.
+- [ ] Consumer app with two protected SDKs.
+- [ ] SDK with a public dependency.
+- [ ] SDK with an internal dependency.
+- [ ] SDK with native code/native assets.
+- [ ] Version mismatch.
+- [ ] Internal import attempt.
+- [ ] Missing artifact.
+- [ ] Corrupt checksum.
+- [ ] Release build on the primary target.
+
+### 6.7 Phase 3 deliverables
+
+- [ ] `app init` and `app build`.
+- [ ] Working release build on the primary target.
+- [ ] Import enforcement.
+- [ ] Integration test suite.
+- [ ] Debug-mode documentation.
+
+---
+
+## 7. Phase 4 — Licensing Extensibility
+
+**Goal:** Let vendors integrate licensing without forcing a backend.
+
+### 7.1 Contract
+
+- [ ] Define a minimal license-gate interface.
+- [ ] Define initialization and entitlement-check semantics.
+- [ ] Define error types.
+- [ ] Document that client checks are advisory.
+- [ ] Add `licensing.mode` configuration values.
+
+### 7.2 Example client
+
+- [ ] Signed entitlement token verification.
+- [ ] Expiration handling.
+- [ ] Offline grace period.
+- [ ] Cached entitlement state.
+- [ ] Refresh path.
+- [ ] Revocation-aware design.
+
+### 7.3 Example server
+
+- [ ] Local Dart server for tests.
+- [ ] Activation endpoint.
+- [ ] Validation endpoint.
+- [ ] Refresh endpoint.
+- [ ] Revocation endpoint.
+- [ ] Signed responses.
+- [ ] Test fixtures and keys.
+
+### 7.4 Integration
+
+- [ ] Show how an SDK calls the gate.
+- [ ] Ensure licensing is not required by the core build.
+- [ ] Add an end-to-end example.
+- [ ] Document server-side enforcement requirements.
+
+### 7.5 Phase 4 deliverables
+
+- [ ] Optional license contract.
+- [ ] Example client/server.
+- [ ] Documentation and tests.
+- [ ] No mandatory licensing dependency in the core package.
+
+---
+
+## 8. Phase 5 — Distribution, DX, and Hardening
+
+**Goal:** Make the tool viable for external vendors.
+
+### 8.1 CLI polish
+
+- [ ] `init`, `build`, `verify`, `publish`, `doctor`.
+- [ ] `app init`, `app build`.
+- [ ] Consistent exit codes.
+- [ ] JSON output mode for CI.
+- [ ] Better diagnostics and stack-trace control.
+- [ ] Shell completion if practical.
+
+### 8.2 Publishing
+
+- [ ] Private registry configuration.
+- [ ] `dart pub publish --server` integration.
+- [ ] Pre-publish validation.
+- [ ] Package size reporting.
+- [ ] Artifact upload checks.
+- [ ] Version and changelog validation.
+
+### 8.3 Hardening
+
+- [ ] Ed25519 signing and verification.
+- [ ] Checksums for every artifact.
+- [ ] Optional symbol renaming.
+- [ ] Optional string-literal protection.
+- [ ] Source-leak scanner in CI.
+- [ ] Reproducible build investigation.
+- [ ] Dependency and supply-chain checks.
+
+### 8.4 Documentation
+
+- [ ] Vendor quick start.
+- [ ] Consumer quick start.
+- [ ] Configuration reference.
+- [ ] Manifest reference.
+- [ ] Build integration and troubleshooting.
+- [ ] Security model and limitations.
+- [ ] Migration and versioning guide.
+- [ ] Example proprietary SDK.
+- [ ] Example consumer app.
+
+### 8.5 CI
+
+- [ ] `dart analyze`.
+- [ ] `dart test`.
+- [ ] Analyzer/stub golden tests.
+- [ ] Package leak scan.
+- [ ] Integration build on the primary target.
+- [ ] Optional matrix for Flutter versions.
+
+### 8.6 Phase 5 deliverables
+
+- [ ] Publishable CLI package.
+- [ ] Documentation set.
+- [ ] Example projects.
+- [ ] CI pipeline.
+- [ ] Private registry workflow.
+
+---
+
+## 9. Phase 6 — Seamless Toolchain and Advanced Protection
+
+**Goal:** Remove the wrapper from the consumer experience and investigate true binary distribution.
+
+### 9.1 Stock-build integration
+
+- [ ] Prototype a Flutter tool patch that understands protected kernel packages.
+- [ ] Read the protected manifest from package config.
+- [ ] Inject imported kernels during kernel snapshot generation.
+- [ ] Preserve recorded uses and native assets.
+- [ ] Test all supported Flutter platforms.
+- [ ] Decide whether to maintain a fork or upstream the change.
+
+### 9.2 True independently linkable AOT research
+
+- [ ] Document the VM/compiler requirements.
+- [ ] Investigate snapshot IDs, class tables, and loading units.
+- [ ] Investigate cross-snapshot symbol resolution.
+- [ ] Investigate Flutter engine integration points.
+- [ ] Prototype a minimal external loading unit if feasible.
+- [ ] Publish a research report with go/no-go criteria.
+
+### 9.3 Web artifact strategy
+
+- [ ] Evaluate compiled JavaScript module distribution.
+- [ ] Evaluate WebAssembly module distribution.
+- [ ] Define an API shim model.
+- [ ] Decide whether web is in scope.
+
+### 9.4 Pure Dart strategy
+
+- [ ] Define a tool-owned build pipeline for pure Dart AOT.
+- [ ] Evaluate `dart run`/JIT limitations.
+- [ ] Decide whether to support server-side protected SDKs.
+
+### 9.5 Phase 6 deliverables
+
+- [ ] Toolchain proposal or patch.
+- [ ] AOT research report.
+- [ ] Web and pure Dart decisions.
+- [ ] Updated roadmap.
+
+---
+
+## 10. Proposed Repository Structure
+
+```text
+dart_sdk_protector/
+├── SPECS.md
+├── PLANS.md
+├── README.md
+├── pubspec.yaml
+├── analysis_options.yaml
+├── bin/
+│   └── dart_sdk_protector.dart
+├── lib/
+│   ├── dart_sdk_protector.dart
+│   └── src/
+│       ├── cli/
+│       ├── config/
+│       ├── api/
+│       ├── kernel/
+│       ├── packaging/
+│       ├── manifest/
+│       ├── build_integration/
+│       ├── licensing/
+│       └── util/
+├── templates/
+│   ├── protector.yaml
+│   └── license_gate.dart
+├── spikes/
+│   ├── vendor_sdk/
+│   ├── consumer_app/
+│   └── scripts/
+├── examples/
+│   ├── demo_sdk/
+│   ├── demo_consumer/
+│   └── demo_licensing/
+├── test/
+│   ├── api/
+│   ├── config/
+│   ├── kernel/
+│   ├── packaging/
+│   └── integration/
+└── docs/
+    ├── feasibility.md
+    ├── architecture.md
+    ├── security.md
+    ├── distribution.md
+    └── licensing.md
+```
+
+---
+
+## 11. Test Strategy
+
+### 11.1 Unit tests
+
+- Configuration parsing and validation.
+- API model construction.
+- Stub generation.
+- Leak detection.
+- Manifest generation.
+- Checksum and signature verification.
+- Import allowlist matching.
+
+### 11.2 Golden tests
+
+- Generated stubs for a representative SDK.
+- `api.json` output.
+- Dist directory layout.
+- Manifest output.
+
+### 11.3 Integration tests
+
+- Vendor SDK build.
+- Consumer release build.
+- Multiple protected SDKs.
+- Internal import rejection.
+- Version mismatch rejection.
+- Corrupt artifact rejection.
+- Optional license example.
+
+### 11.4 Security tests
+
+- Scan dist for vendor source.
+- Scan kernel for source text.
+- Verify AOT output does not expose public API names unnecessarily.
+- Test tampered manifest and artifact.
+- Test missing signature when required.
+
+### 11.5 Manual/platform tests
+
+- Android release build and runtime behavior.
+- iOS build and runtime behavior.
+- macOS/desktop build.
+- Debug/hot-reload behavior.
+- Native code/native assets coexistence.
+
+---
+
+## 12. Decision Gates
+
+| Gate | Question | If no |
+| --- | --- | --- |
+| G0-A | Can a vendor kernel be imported into a consumer kernel? | Stop and document compiler blockers |
+| G0-B | Can the combined kernel produce a runnable AOT app? | Investigate two-phase/from-dill; otherwise pivot |
+| G0-C | Can the integration run inside a Flutter build? | Consider a Flutter tool patch or custom pipeline |
+| G0-D | Can public stubs coexist with the imported kernel? | Design a build-only package config or module naming scheme |
+| G1 | Can the API extractor represent the target SDK safely? | Narrow supported Dart features or fix the model |
+| G2 | Can the package be verified and published? | Redesign packaging or registry workflow |
+| G3 | Can consumers use it without rewriting their app? | Improve shim or pursue toolchain patch |
+| G4 | Is the security boundary acceptable? | Add hardening or adjust product claims |
+
+---
+
+## 13. Open Decisions
+
+- [ ] Primary proof target: Android first, then iOS/macOS.
+- [ ] Whether the MVP wrapper must be a separate command or a `flutter` shim on PATH.
+- [ ] Whether to maintain a Flutter tool fork in V2 or upstream changes.
+- [ ] Whether to support web at all, and with which artifact format.
+- [ ] Whether pure Dart server SDKs are in the first commercial scope.
+- [ ] Private registry target for publishing examples.
+- [ ] Minimum symbol obfuscation required for V1.
+- [ ] Licensing example scope: interface only vs working server/client.
+- [ ] Supported Flutter version policy: latest stable only or a range.
+- [ ] Name of the public API annotation and package.
+
+---
+
+## 14. Progress Log
+
+### 2026-11-22
+
+- [x] Inspected workspace and toolchain.
+- [x] Confirmed Dart 3.14.0 and Flutter 3.50.0.
+- [x] Inspected Flutter tool frontend-server integration points.
+- [x] Inspected frontend-server module options and constraints.
+- [x] Inspected AOT loading and deferred-component behavior.
+- [x] Compared approach with Shorebird.
+- [x] Wrote `SPECS.md`.
+- [x] Wrote `PLANS.md`.
+- [ ] Phase 0 spike start.
+
+---
+
+## 15. Definition of Done for the MVP
+
+- [ ] Vendor can run `init` and `build`.
+- [ ] Public API stubs are generated.
+- [ ] Implementation compiles to a kernel module.
+- [ ] Protected package contains no original implementation source.
+- [ ] Manifest, checksums, and compatibility checks work.
+- [ ] Consumer can integrate the package.
+- [ ] Consumer release build runs on the primary target.
+- [ ] Internal SDK libraries are not importable through the supported workflow.
+- [ ] `dart analyze` and `dart test` pass.
+- [ ] Documentation and a working example exist.
+- [ ] Security limitations are documented honestly.
