@@ -33,8 +33,10 @@ To maintain intellectual honesty, prevent security theater, and ensure sound eng
   Sensitive business logic, high-value proprietary algorithms, or authorization checks that cannot tolerate any reverse engineering must be enforced on a vendor-controlled server backend.
 
 ### 2.3 Obfuscation Capabilities
-* Symbol renaming of private variables and classes can be applied during kernel compilation and by passing `--obfuscate` to Flutter's `gen_snapshot`.
+* The vendor build strips source text and debug metadata, but it does **not** currently rename kernel symbols. Private names and string literals remain inspectable in the `.dill`.
+* The consumer can pass `--obfuscate` and `--split-debug-info` to Flutter's release build. `gen_snapshot` then renames symbols in the final AOT application and writes an obfuscation map.
 * Public API symbols declared in the stubs cannot be mangled, as consumer source code must reference them by name.
+* Kernel-level private-symbol renaming is future hardening work; see [docs/protection.md](./docs/protection.md).
 
 ---
 
@@ -103,11 +105,55 @@ To maintain intellectual honesty, prevent security theater, and ensure sound eng
 
 | Category | Constraint | Impact | Mitigation / Strategy |
 | :--- | :--- | :--- | :--- |
-| **Security** | Bytecode decompilability | Algorithms hidden, but signatures/strings inspectable | Avoid storing raw keys; use `gen_snapshot --obfuscate`. |
+| **Security** | Bytecode decompilability | Algorithms hidden, but signatures/strings inspectable | Avoid storing raw keys; use `gen_snapshot --obfuscate` in consumer release builds; kernel symbol renaming is deferred. |
 | **Security** | Advisory client checks | Client-side license gates can be patched by attackers | Critical authorizations must be verified server-side. |
 | **Toolchain** | Kernel format versioning | `.dill` binary incompatibilities across Dart versions | Vendor must build artifact matrices per supported Dart SDK. |
 | **Toolchain** | Transitive dependency drift | Incompatible major versions of shared packages break linking | Vendor minimizes external public package dependencies. |
 | **Compiler** | Mutual exclusivity of `--import-dill` and `--aot` | Single-pass release compilation fails | Use validated two-phase compilation pipeline. |
 | **Platforms** | Flutter Web incompatibility | `.dill` cannot be consumed by `dart2js` or `dart2wasm` | Explicitly marked unsupported; separate Web strategy needed. |
-| **Workflow** | Hot Reload with `--incremental` | Incremental compiler disallows `--import-dill` | Post-process output cache or provide debug mock mode. |
-| **CI/CD** | Direct Xcode/Gradle builds | Direct native builds bypass CLI wrapper | Inject starter path via environment defines and build hooks. |
+| **Workflow** | Hot Reload with `--incremental` | Incremental compiler disallows `--import-dill` | Debug/incremental is explicitly rejected; use release/profile or a vendor debug mock artifact. |
+| **CI/CD** | Direct Xcode/Gradle builds | Direct native builds bypass CLI wrapper | Set the Gradle property or `FRONTEND_SERVER_STARTER_PATH`; use the proposed Flutter tool patch for stock builds. |
+
+---
+
+## 8. Implementation Status
+
+This section maps every normative constraint to the current implementation or accepted mitigation.
+
+| Constraint | Status | Where addressed | Remaining action |
+| :--- | :--- | :--- | :--- |
+| Source text removal | Implemented | `--no-embed-source-text`; source-content scan in `build` | Keep source-embedding opt-in prohibited in production |
+| Kernel decompilability | Accepted | Security model and [docs/protection.md](./docs/protection.md) | Do not claim native-framework secrecy |
+| Client-side licensing is advisory | Implemented/documented | `LicenseGate` contract; [docs/licensing.md](./docs/licensing.md) | Enforce sensitive checks server-side |
+| Symbol renaming | Partial | Consumer `--obfuscate`; documented limitation | Kernel-level transformer (future) |
+| Kernel version lock-in | Implemented | Manifest Dart/Flutter constraints; compatibility checks | Vendor CI matrix across supported Flutter versions |
+| Transitive dependency drift | Implemented | Publish preflight lock checks; consumer resolver checks | Minimize public dependencies; test dependency upgrades |
+| `--import-dill` / `--aot` incompatibility | Implemented | Two-phase starter in `app build` | Keep tested against new Flutter releases |
+| Web incompatibility | Accepted | `app build` rejects web; [docs/web-strategy.md](./docs/web-strategy.md) | Separate JS/Wasm artifact track |
+| Debug/hot-reload incompatibility | Accepted | Starter rejects incremental builds; [docs/consumer-integration.md](./docs/consumer-integration.md) | Vendor debug mock or future debug artifact |
+| Direct Xcode/Gradle builds | Mitigated | Gradle property and `FRONTEND_SERVER_STARTER_PATH` wiring; [docs/consumer-integration.md](./docs/consumer-integration.md) | Upstream Flutter tool patch (`tool/patches/`) |
+
+### 8.1 Consumer release hardening
+
+Use Flutter's release obfuscation in addition to kernel protection:
+
+```bash
+dart_sdk_protector app build -- \
+  flutter build apk --release --obfuscate \
+  --split-debug-info=build/symbols
+```
+
+Keep the obfuscation map private for crash symbolication. Obfuscation is not encryption and does not make client-side licensing authoritative.
+
+### 8.2 Version matrix
+
+Vendors should rebuild protected artifacts for each supported Flutter/Dart stable version. The manifest constraints cause `app build` to fail clearly on a mismatch. See [docs/versioning.md](./docs/versioning.md).
+
+### 8.3 Direct native builds
+
+When bypassing `dart_sdk_protector app build`, set:
+
+- Android: `-Pfrontend-server-starter-path=/abs/path/frontend_server_starter.dart`;
+- Xcode: `FRONTEND_SERVER_STARTER_PATH=/abs/path/frontend_server_starter.dart`.
+
+Both are documented in [docs/consumer-integration.md](./docs/consumer-integration.md).
