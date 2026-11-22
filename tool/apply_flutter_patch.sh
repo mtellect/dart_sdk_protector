@@ -14,6 +14,15 @@ if [[ ! -d "$FR" ]]; then
   exit 1
 fi
 
+invalidate_tool_snapshot() {
+  rm -f "$FR/bin/cache/flutter_tools.snapshot" "$FR/bin/cache/flutter_tools.stamp"
+}
+
+rebuild_tool() {
+  invalidate_tool_snapshot
+  "$FR/bin/flutter" --version >/dev/null
+}
+
 case "$ACTION" in
   check)
     git -C "$FR" apply --check "$PATCH"
@@ -21,11 +30,13 @@ case "$ACTION" in
     ;;
   apply)
     git -C "$FR" apply "$PATCH"
-    echo "Applied patch to $FR"
+    rebuild_tool
+    echo "Applied patch to $FR and rebuilt the Flutter tool snapshot"
     ;;
   revert)
     git -C "$FR" apply -R "$PATCH"
-    echo "Reverted patch in $FR"
+    rebuild_tool
+    echo "Reverted patch in $FR and rebuilt the Flutter tool snapshot"
     ;;
   *)
     echo "Usage: $0 [check|apply|revert]" >&2

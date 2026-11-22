@@ -53,6 +53,8 @@ Or use the helper:
 ./tool/apply_flutter_patch.sh revert
 ```
 
+`apply` and `revert` invalidate and rebuild the Flutter tool snapshot. Editing the Flutter source alone is not enough because `flutter` normally runs the cached `flutter_tools.snapshot`.
+
 Then:
 
 ```bash

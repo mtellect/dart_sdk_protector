@@ -32,6 +32,9 @@ Or use the helper:
 ./tool/apply_flutter_patch.sh revert
 ```
 
+`apply` and `revert` rebuild the Flutter tool snapshot, which is required for the
+running `flutter` command to see the source change.
+
 ## Consumer command after applying
 
 ```bash
