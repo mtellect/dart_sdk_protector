@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:crypto/crypto.dart';
+
 import 'api_model.dart';
 
 class ApiMetadata {
@@ -21,7 +23,8 @@ class ApiMetadata {
   factory ApiMetadata.fromPackage(PublicApiPackage package) {
     final allowlist = package.publicImportUris.toList()..sort();
     final jsonDeclarations = package.toJson();
-    final canonicalJson = const JsonEncoder.withIndent('  ').convert(jsonDeclarations);
+    final canonicalJson = const JsonEncoder.withIndent('  ')
+        .convert(jsonDeclarations);
     final hash = sha256.convert(utf8.encode(canonicalJson)).toString();
 
     return ApiMetadata(
@@ -37,7 +40,9 @@ class ApiMetadata {
       schemaVersion: json['schema_version'] as int? ?? 1,
       name: json['name'] as String,
       apiHash: json['api_hash'] as String,
-      publicImportAllowlist: (json['public_import_allowlist'] as List<dynamic>).map((e) => e.toString()).toList(),
+      publicImportAllowlist: (json['public_import_allowlist'] as List<dynamic>)
+          .map((e) => e.toString())
+          .toList(),
       declarations: json['declarations'] as Map<String, dynamic>? ?? {},
     );
   }
@@ -56,5 +61,15 @@ class ApiMetadata {
     file.parent.createSync(recursive: true);
     const encoder = JsonEncoder.withIndent('  ');
     file.writeAsStringSync(encoder.convert(toJson()));
+  }
+
+  static String computeDeclarationsHash(Map<String, dynamic> declarations) {
+    final canonicalJson = const JsonEncoder.withIndent('  ')
+        .convert(declarations);
+    return sha256.convert(utf8.encode(canonicalJson)).toString();
+  }
+
+  bool verifyDeclarationsHash() {
+    return apiHash == computeDeclarationsHash(declarations);
   }
 }

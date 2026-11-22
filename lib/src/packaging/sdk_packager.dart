@@ -1,0 +1,455 @@
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
+import 'package:yaml/yaml.dart';
+
+import '../api/api_analyzer.dart';
+import '../api/api_metadata.dart';
+import '../api/leak_detector.dart';
+import '../api/stub_generator.dart';
+import '../config/protector_config.dart';
+import '../kernel/kernel_compiler.dart';
+import '../kernel/toolchain_locator.dart';
+import '../toolchain/toolchain_compatibility.dart';
+import 'checksums.dart';
+import 'manifest.dart';
+import 'signing.dart';
+
+class PackageBuildResult {
+  final Directory distDirectory;
+  final SdkManifest manifest;
+  final ChecksumRecord checksums;
+  final CompileResult compileResult;
+  final bool signed;
+
+  PackageBuildResult({
+    required this.distDirectory,
+    required this.manifest,
+    required this.checksums,
+    required this.compileResult,
+    required this.signed,
+  });
+}
+
+class SdkPackager {
+  final ProtectorConfig config;
+  final String projectRoot;
+  final ToolchainArtifacts toolchain;
+
+  SdkPackager({
+    required this.config,
+    required this.projectRoot,
+    required this.toolchain,
+  });
+
+  /// Builds and packages the protected SDK into the configured output directory.
+  Future<PackageBuildResult> build({
+    String target = 'flutter',
+    bool strictLeaks = false,
+  }) async {
+    if (config.protection.strategy != 'kernel') {
+      throw FormatException(
+        'Unsupported protection strategy "${config.protection.strategy}". '
+        'Only "kernel" is implemented in this release.',
+      );
+    }
+    if (target != 'flutter') {
+      throw FormatException(
+        'Unsupported target "$target". Only the Flutter target is implemented '
+        'in this release.',
+      );
+    }
+
+    final compatibilityIssues = ToolchainCompatibility.validate(
+      toolchain: toolchain,
+      dartConstraint: config.compatibility.dartSdk,
+      flutterConstraint: config.compatibility.flutterSdk,
+    );
+    if (compatibilityIssues.isNotEmpty) {
+      throw FormatException(
+        'The local toolchain does not satisfy the configured compatibility '
+        'constraints:\n${compatibilityIssues.join('\n')}',
+      );
+    }
+
+    final pubspecInfo = _readPubspecInfo();
+    if (pubspecInfo.name != config.name) {
+      throw FormatException(
+        'protector.yaml name "${config.name}" does not match pubspec.yaml '
+        'name "${pubspecInfo.name}".',
+      );
+    }
+
+    // Analyze and validate before touching an existing distribution.
+    final analyzer = ApiAnalyzer(config: config, projectRoot: projectRoot);
+    final publicPackage = await analyzer.extractPublicApi();
+
+    final leakDetector = LeakDetector();
+    final leaks = leakDetector.analyze(publicPackage);
+    final errors = leaks
+        .where((l) => l.severity == LeakSeverity.error)
+        .toList();
+    if (errors.isNotEmpty || (strictLeaks && leaks.isNotEmpty)) {
+      throw FormatException(
+        'Public API leak detection failed with ${errors.length} error(s) and ${leaks.length - errors.length} warning(s):\n'
+        '${leaks.join('\n')}',
+      );
+    }
+
+    final distDir = Directory(config.resolveOutputPath(projectRoot));
+    final stagingDir = Directory(
+      p.join(distDir.parent.path, '.${p.basename(distDir.path)}.staging'),
+    );
+    if (stagingDir.existsSync()) {
+      stagingDir.deleteSync(recursive: true);
+    }
+    stagingDir.createSync(recursive: true);
+
+    try {
+      // 1. Generate public API stubs. The stub path is derived from the public
+      // package URI so it matches the URI compiled into the kernel.
+      final stubGenerator = StubGenerator();
+      final stubPaths = <String>{};
+      for (final library in publicPackage.libraries) {
+        final relativePath = _relativeLibraryPath(library.uri);
+        final stubFile = File(p.join(stagingDir.path, 'lib', relativePath));
+        stubFile.parent.createSync(recursive: true);
+        stubFile.writeAsStringSync(stubGenerator.generateLibraryStub(library));
+        stubPaths.add(p.normalize(relativePath));
+      }
+
+      // 2. Generate API metadata.
+      final apiMetadata = ApiMetadata.fromPackage(publicPackage);
+      final apiJsonFile = File(p.join(stagingDir.path, 'metadata', 'api.json'));
+      apiMetadata.writeToFile(apiJsonFile);
+
+      // 3. Compile the vendor implementation into a kernel module.
+      final relativeKernelPath = p.join(
+        'kernel',
+        target,
+        '${config.name}.dill',
+      );
+      final manifestKernelPath = p.posix.join(
+        'kernel',
+        target,
+        '${config.name}.dill',
+      );
+      final compiledKernelFile = File(
+        p.join(stagingDir.path, relativeKernelPath),
+      );
+      final compiler = KernelCompiler(
+        config: config,
+        projectRoot: projectRoot,
+        toolchain: toolchain,
+      );
+      final compileResult = await compiler.compile(
+        outputDillPath: compiledKernelFile.path,
+        target: target,
+      );
+
+      final vendorSources = Directory(p.join(projectRoot, 'lib'))
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((file) => file.path.endsWith('.dart'))
+          .toList();
+      if (!KernelCompiler.verifyNoEmbeddedSource(
+        compileResult.kernelFile,
+        vendorSources,
+      )) {
+        throw const FormatException(
+          'SECURITY VIOLATION: the compiled kernel contains embedded vendor source text.',
+        );
+      }
+
+      // 4. Build the distribution pubspec and documentation.
+      _generateDistributionPubspec(stagingDir);
+      _copyDocumentationFiles(stagingDir);
+
+      // 5. Write the manifest, then optionally sign it.
+      var manifest = SdkManifest(
+        name: config.name,
+        version: pubspecInfo.version,
+        description: pubspecInfo.description,
+        targets: [target],
+        dartSdk: config.compatibility.dartSdk,
+        flutterSdk: config.compatibility.flutterSdk,
+        artifacts: [
+          SdkArtifact(
+            target: target,
+            type: 'kernel',
+            path: manifestKernelPath,
+            sha256: compileResult.sha256Hash,
+            byteSize: compileResult.byteSize,
+            sourceEmbedded: config.protection.embedSourceText,
+          ),
+        ],
+        publicApiPath: 'metadata/api.json',
+        publicApiHash: apiMetadata.apiHash,
+        dependencies: pubspecInfo.dependencies,
+        licensing: {'mode': config.licensing.mode},
+        createdAt: DateTime.now().toUtc().toIso8601String(),
+      );
+
+      var signed = false;
+      if (config.signing.enabled) {
+        try {
+          final signer = ManifestSigner();
+          final signedJson = await signer.signManifest(
+            manifest: manifest.toJson(),
+            config: config.signing,
+            projectRoot: projectRoot,
+          );
+          manifest = SdkManifest.fromJson(signedJson);
+          signed = true;
+        } on SigningException catch (e) {
+          throw FormatException('Signing failed: ${e.message}');
+        }
+      }
+
+      final manifestFile = File(
+        p.join(stagingDir.path, 'metadata', 'sdk_manifest.json'),
+      );
+      manifest.writeToFile(manifestFile);
+
+      // 6. Generate checksums over the complete package.
+      final checksums = ChecksumRecord.compute(stagingDir);
+      final checksumsFile = File(
+        p.join(stagingDir.path, 'metadata', 'checksums.json'),
+      );
+      checksums.writeToFile(checksumsFile);
+
+      // 7. Final security checks before atomically replacing the distribution.
+      _performPackageLeakScan(stagingDir, stubPaths);
+
+      if (distDir.existsSync()) {
+        distDir.deleteSync(recursive: true);
+      }
+      stagingDir.renameSync(distDir.path);
+
+      final finalKernelFile = File(p.join(distDir.path, relativeKernelPath));
+      final finalCompileResult = CompileResult(
+        kernelFile: finalKernelFile,
+        sha256Hash: compileResult.sha256Hash,
+        byteSize: compileResult.byteSize,
+        compilerOutput: compileResult.compilerOutput,
+      );
+
+      return PackageBuildResult(
+        distDirectory: distDir,
+        manifest: manifest,
+        checksums: checksums,
+        compileResult: finalCompileResult,
+        signed: signed,
+      );
+    } catch (_) {
+      if (stagingDir.existsSync()) {
+        stagingDir.deleteSync(recursive: true);
+      }
+      rethrow;
+    }
+  }
+
+  String _relativeLibraryPath(String uri) {
+    final prefix = 'package:${config.name}/';
+    if (!uri.startsWith(prefix)) {
+      throw FormatException(
+        'Public library URI "$uri" must use the package:${config.name}/ prefix.',
+      );
+    }
+
+    final relative = uri.substring(prefix.length);
+    final segments = p.split(relative);
+    if (relative.isEmpty ||
+        p.isAbsolute(relative) ||
+        segments.any(
+          (segment) => segment == '.' || segment == '..' || segment.isEmpty,
+        )) {
+      throw FormatException('Invalid public library URI: $uri');
+    }
+
+    return p.normalize(relative);
+  }
+
+  void _generateDistributionPubspec(Directory distDir) {
+    final pubspecFile = File(p.join(projectRoot, 'pubspec.yaml'));
+    if (!pubspecFile.existsSync()) {
+      throw FormatException('Missing pubspec.yaml in $projectRoot.');
+    }
+
+    final doc = loadYaml(pubspecFile.readAsStringSync()) as Map?;
+    if (doc == null) {
+      throw const FormatException('pubspec.yaml must be a YAML mapping.');
+    }
+
+    final out = StringBuffer();
+    out.writeln('name: ${config.name}');
+    final description = (doc['description'] as String?)?.trim();
+    if (description != null && description.isNotEmpty) {
+      out.writeln('description: ${_yamlString(description)}');
+    }
+    out.writeln('version: ${doc['version'] ?? '1.0.0'}');
+
+    final publishServer = config.distribution.publishServer;
+    if (publishServer != null && publishServer.trim().isNotEmpty) {
+      out.writeln('publish_to: ${_yamlString(publishServer.trim())}');
+    }
+
+    out.writeln();
+    out.writeln('environment:');
+    out.writeln('  sdk: ${_yamlString(config.compatibility.dartSdk)}');
+    final flutterConstraint = config.compatibility.flutterSdk;
+    if (flutterConstraint != null && flutterConstraint.trim().isNotEmpty) {
+      out.writeln('  flutter: ${_yamlString(flutterConstraint)}');
+    }
+
+    final rawDeps = doc['dependencies'];
+    if (rawDeps is Map && rawDeps.isNotEmpty) {
+      out.writeln();
+      out.writeln('dependencies:');
+      for (final entry in rawDeps.entries) {
+        _writeDependency(out, entry.key.toString(), entry.value, indent: '  ');
+      }
+    }
+
+    File(p.join(distDir.path, 'pubspec.yaml'))
+        .writeAsStringSync(out.toString());
+  }
+
+  void _writeDependency(
+    StringBuffer out,
+    String name,
+    dynamic value, {
+    required String indent,
+  }) {
+    if (value is Map) {
+      out.writeln('$indent$name:');
+      for (final child in value.entries) {
+        _writeDependency(
+          out,
+          child.key.toString(),
+          child.value,
+          indent: '$indent  ',
+        );
+      }
+      return;
+    }
+
+    out.writeln('$indent$name: ${_yamlValue(value)}');
+  }
+
+  String _yamlValue(dynamic value) {
+    if (value is String) return _yamlString(value);
+    return value.toString();
+  }
+
+  String _yamlString(String value) {
+    final escaped = value
+        .replaceAll('\\', r'\\')
+        .replaceAll('"', r'\"')
+        .replaceAll('\n', r'\n');
+    return '"$escaped"';
+  }
+
+  void _copyDocumentationFiles(Directory distDir) {
+    var copiedReadme = false;
+    for (final filename in ['README.md', 'LICENSE', 'CHANGELOG.md']) {
+      final srcFile = File(p.join(projectRoot, filename));
+      if (srcFile.existsSync()) {
+        srcFile.copySync(p.join(distDir.path, filename));
+        if (filename == 'README.md') copiedReadme = true;
+      }
+    }
+
+    if (!copiedReadme) {
+      File(p.join(distDir.path, 'README.md')).writeAsStringSync(
+        '# ${config.name}\n\n'
+        'This package contains a protected Dart/Flutter SDK. '
+        'The implementation is distributed as a compiled Dart kernel module.\n\n'
+        'Build consumer applications with `dart_sdk_protector app build` so the '
+        'kernel module is linked into the application.\n',
+      );
+    }
+  }
+
+  _PubspecInfo _readPubspecInfo() {
+    final pubspecFile = File(p.join(projectRoot, 'pubspec.yaml'));
+    if (!pubspecFile.existsSync()) {
+      throw FormatException('Missing pubspec.yaml in $projectRoot.');
+    }
+
+    final doc = loadYaml(pubspecFile.readAsStringSync()) as Map?;
+    if (doc == null) {
+      throw const FormatException('pubspec.yaml must be a YAML mapping.');
+    }
+
+    final name = doc['name']?.toString();
+    if (name == null || name.trim().isEmpty) {
+      throw const FormatException('pubspec.yaml is missing a package name.');
+    }
+
+    final version = doc['version'] as String? ?? '1.0.0';
+    final description = doc['description'] as String? ?? '';
+    final rawDeps = doc['dependencies'] as Map? ?? {};
+    final deps = rawDeps.map(
+      (k, v) => MapEntry(k.toString(), _normalizeYaml(v)),
+    );
+
+    return _PubspecInfo(
+      name: name.trim(),
+      version: version,
+      description: description,
+      dependencies: deps,
+    );
+  }
+
+  dynamic _normalizeYaml(dynamic value) {
+    if (value is YamlMap) {
+      return {
+        for (final entry in value.entries)
+          entry.key.toString(): _normalizeYaml(entry.value),
+      };
+    }
+    if (value is YamlList) {
+      return value.map(_normalizeYaml).toList();
+    }
+    return value;
+  }
+
+  void _performPackageLeakScan(Directory distDir, Set<String> stubPaths) {
+    final srcDir = Directory(p.join(distDir.path, 'lib', 'src'));
+    if (srcDir.existsSync()) {
+      throw FormatException(
+        'SECURITY VIOLATION: Private source directory leaked into package: ${srcDir.path}',
+      );
+    }
+
+    final libDir = Directory(p.join(distDir.path, 'lib'));
+    if (!libDir.existsSync()) {
+      throw const FormatException('Package is missing lib/ directory.');
+    }
+
+    for (final entity in libDir.listSync(recursive: true)) {
+      if (entity is! File) continue;
+      final relative = p.normalize(p.relative(entity.path, from: libDir.path));
+      if (!stubPaths.contains(relative)) {
+        throw FormatException(
+          'SECURITY VIOLATION: Unexpected source file in package lib/: $relative',
+        );
+      }
+    }
+  }
+}
+
+class _PubspecInfo {
+  final String name;
+  final String version;
+  final String description;
+  final Map<String, dynamic> dependencies;
+
+  _PubspecInfo({
+    required this.name,
+    required this.version,
+    required this.description,
+    required this.dependencies,
+  });
+}

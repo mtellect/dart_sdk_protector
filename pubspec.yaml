@@ -13,8 +13,10 @@ dependencies:
   analyzer: ^7.0.0
   args: ^2.5.0
   crypto: ^3.0.3
+  cryptography: ^2.9.0
   dart_style: ^3.0.0
   path: ^1.9.0
+  pub_semver: ^2.2.0
   yaml: ^3.1.2
 
 dev_dependencies:

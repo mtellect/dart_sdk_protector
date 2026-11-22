@@ -27,7 +27,9 @@ entrypoint: lib/test_sdk.dart
     });
 
     test('generates valid starter YAML template', () {
-      final starter = ProtectorConfig.generateDefaultYaml(projectName: 'awesome_sdk');
+      final starter = ProtectorConfig.generateDefaultYaml(
+        projectName: 'awesome_sdk',
+      );
       expect(starter, contains('name: awesome_sdk'));
       expect(starter, contains('entrypoint: lib/awesome_sdk.dart'));
       expect(starter, contains('embed_source_text: false'));
@@ -36,5 +38,21 @@ entrypoint: lib/test_sdk.dart
       final parsed = ProtectorConfig.fromYamlString(starter);
       expect(parsed.name, equals('awesome_sdk'));
     });
+  });
+
+  test('parses signing configuration', () {
+    const yaml = '''
+name: test_sdk
+signing:
+  enabled: true
+  key_id: test-key
+  private_key: keys/signing.key
+  public_key: keys/signing.pub
+''';
+    final config = ProtectorConfig.fromYamlString(yaml);
+    expect(config.signing.enabled, isTrue);
+    expect(config.signing.keyId, equals('test-key'));
+    expect(config.signing.privateKey, equals('keys/signing.key'));
+    expect(config.signing.publicKey, equals('keys/signing.pub'));
   });
 }

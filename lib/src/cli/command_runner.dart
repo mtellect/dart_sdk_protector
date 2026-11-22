@@ -1,18 +1,23 @@
 import 'dart:io';
+
 import 'package:args/command_runner.dart';
+
 import 'commands/analyze_command.dart';
+import 'commands/build_command.dart';
 import 'commands/doctor_command.dart';
 import 'commands/init_command.dart';
+import 'commands/keygen_command.dart';
+import 'commands/verify_command.dart';
 import 'logger.dart';
 
 class ProtectorCommandRunner extends CommandRunner<int> {
   late Logger logger;
 
   ProtectorCommandRunner()
-      : super(
-          'dart_sdk_protector',
-          'Enterprise toolchain for building, protecting, and distributing proprietary Dart/Flutter SDKs.',
-        ) {
+    : super(
+        'dart_sdk_protector',
+        'Enterprise toolchain for building, protecting, and distributing proprietary Dart/Flutter SDKs.',
+      ) {
     argParser.addFlag(
       'verbose',
       abbr: 'v',
@@ -30,6 +35,9 @@ class ProtectorCommandRunner extends CommandRunner<int> {
 
     addCommand(InitCommand(logger: logger));
     addCommand(AnalyzeCommand(logger: logger));
+    addCommand(BuildCommand(logger: logger));
+    addCommand(VerifyCommand(logger: logger));
+    addCommand(KeygenCommand(logger: logger));
     addCommand(DoctorCommand(logger: logger));
   }
 

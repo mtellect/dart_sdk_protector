@@ -1,0 +1,3 @@
+# The CLI tests exercise Directory.current-changing commands. Running test
+# suites serially keeps those tests deterministic.
+concurrency: 1

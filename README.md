@@ -2,7 +2,7 @@
 
 [![Dart SDK](https://img.shields.io/badge/Dart-3.14.0-blue.svg)](https://dart.dev)
 [![Flutter](https://img.shields.io/badge/Flutter-3.50.0-02569B.svg)](https://flutter.dev)
-[![Status](https://img.shields.io/badge/Status-Phase%200%20Validated-brightgreen.svg)](./docs/feasibility.md)
+[![Status](https://img.shields.io/badge/Status-Phase%202%20Complete-brightgreen.svg)](./PLAN_PROGRESS.md)
 
 **Dart SDK Protector** is an enterprise toolchain for building, protecting, and distributing proprietary Dart and Flutter SDKs without shipping original Dart source code.
 
@@ -103,9 +103,11 @@ Dart SDK Protector adheres strictly to intellectual honesty regarding security:
 
 ---
 
-## 4. Current Status: Feasibility Spike (Phase 0) Completed
+## 4. Current Status: Phases 0, 1, and 2 Complete
 
-Phase 0 has **proven the technical viability** of this architecture on Flutter 3.50.0 / Dart 3.14.0:
+### Phase 0 — Feasibility Spike (Complete)
+
+Phase 0 **proved the technical viability** of this architecture on Flutter 3.50.0 / Dart 3.14.0:
 
 * [x] **Source Stripping:** Vendor code compiled with `--no-embed-source-text` had all raw Dart syntax, comments, and private files stripped.
 * [x] **Stub Replacement:** Consumer app written against stubs (`throw UnimplementedError()`) successfully executed the proprietary logic at runtime.
@@ -115,6 +117,28 @@ Phase 0 has **proven the technical viability** of this architecture on Flutter 3
   * `libapp.so` (ELF 64-bit shared object for Android / Linux)
 
 Read the full test logs, exact command invocations, and findings in [docs/feasibility.md](./docs/feasibility.md).
+
+### Phase 1 — Public API Extraction (Complete)
+
+* [x] Analyzer-backed public API model and export traversal.
+* [x] Public API stubs with valid Dart signatures.
+* [x] Internal type leak detection.
+* [x] `api.json` metadata with canonical API hash and public import allowlist.
+* [x] `init`, `analyze`, and `doctor` commands.
+
+### Phase 2 — Kernel Compilation and Packaging (Complete)
+
+* [x] `build` command compiles the vendor implementation into a protected `.dill`.
+* [x] Source text and debug metadata are stripped and verified.
+* [x] Dist package layout: public stubs, kernel, manifest, API metadata, checksums, and pubspec.
+* [x] Atomic package staging and leak scanning.
+* [x] Versioned `sdk_manifest.json` with compatibility constraints and artifact hashes.
+* [x] Optional Ed25519 signing with `keygen` and pinned-key verification.
+* [x] `verify` command for checksums, artifact hashes, API hash, signatures, and source leakage.
+* [x] Dart/Flutter compatibility checks.
+* [x] `dart analyze` clean and 36 tests passing.
+
+Read [PLAN_PROGRESS.md](./PLAN_PROGRESS.md) for the detailed completion checklist.
 
 ---
 
@@ -128,7 +152,8 @@ dart_sdk_protector/
 ├── PLAN_PROGRESS.md        # Real-time task tracking per milestone
 ├── CONSTRAINTS.md          # Technical, security, and operational boundaries
 ├── docs/
-│   └── feasibility.md      # Phase 0 spike report and compiler benchmarks
+│   ├── feasibility.md      # Phase 0 spike report and compiler benchmarks
+│   └── protection.md       # Kernel protection and obfuscation findings
 └── spikes/
     ├── vendor_sdk/         # Minimal sample vendor SDK with secret logic
     ├── dist_sdk/           # Simulated packaged SDK (stubs + compiled dill)
@@ -148,10 +173,15 @@ dart_sdk_protector init
 # 2. Compile implementation into kernel & generate public stubs
 dart_sdk_protector build
 
-# 3. Verify package integrity and absence of source leaks
-dart_sdk_protector verify
+# 3. Optional: create a signing key pair, then sign the build
+dart_sdk_protector keygen --output keys
+dart_sdk_protector build --signing-key keys/signing.key --signing-key-id vendor-key-1
 
-# 4. Publish to your private registry
+# 4. Verify package integrity and absence of source leaks
+dart_sdk_protector verify --package dist --require-signature \
+  --public-key keys/signing.pub
+
+# 5. Publish to your private registry
 dart_sdk_protector publish --server https://packages.mycompany.com
 ```
 
@@ -175,11 +205,12 @@ dart_sdk_protector app build -- flutter build apk --release
 ## 7. Roadmap & Next Steps
 
 - **Milestone 0 (Feasibility Spike):** **COMPLETE** (Gates 0A–0D passed)
-- **Milestone 1 (Public API Extraction):** Build `package:analyzer` CLI to automatically generate stubs and detect internal type leaks.
-- **Milestone 2 (Packaging & Verification):** Implement `build` command, manifest generation, and Ed25519 signing.
-- **Milestone 3 (Consumer Integration):** Implement `app init` and automated two-phase `frontend_server` build shim.
-- **Milestone 4 (Licensing Extensibility):** Provide advisory entitlement checks and reference client/server examples.
+- **Milestone 1 (Public API Extraction):** **COMPLETE** — analyzer CLI, stubs, leak detection, and API metadata.
+- **Milestone 2 (Packaging & Verification):** **COMPLETE** — `build`, manifest, checksums, Ed25519 signing, `verify`, and `keygen`.
+- **Milestone 3 (Consumer Integration):** **NEXT** — `app init`, `app build`, and the two-phase frontend-server shim.
+- **Milestone 4 (Licensing Extensibility):** Advisory entitlement checks and reference client/server examples.
 - **Milestone 5 (Toolchain & Distribution):** Private registry publishing, reproducible builds, and CLI polish.
+- **Milestone 6 (Seamless Toolchain):** Stock-build integration and AOT linking research.
 
 ---
 

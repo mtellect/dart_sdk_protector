@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
@@ -12,6 +13,7 @@ class ProtectorConfig {
   final CompatibilityConfig compatibility;
   final DistributionConfig distribution;
   final LicensingConfig licensing;
+  final SigningConfig signing;
 
   ProtectorConfig({
     required this.name,
@@ -22,6 +24,7 @@ class ProtectorConfig {
     required this.compatibility,
     required this.distribution,
     required this.licensing,
+    required this.signing,
   });
 
   /// Loads and validates configuration from the specified YAML file path or project directory.
@@ -34,15 +37,22 @@ class ProtectorConfig {
     return ProtectorConfig.fromYamlString(content, configDir: file.parent.path);
   }
 
-  factory ProtectorConfig.fromYamlString(String yamlString, {String? configDir}) {
+  factory ProtectorConfig.fromYamlString(
+    String yamlString, {
+    String? configDir,
+  }) {
     final doc = loadYaml(yamlString);
     if (doc is! YamlMap) {
-      throw const FormatException('Expected protector.yaml to be a YAML mapping.');
+      throw const FormatException(
+        'Expected protector.yaml to be a YAML mapping.',
+      );
     }
 
     final name = doc['name'] as String?;
     if (name == null || name.trim().isEmpty) {
-      throw const FormatException("Missing required configuration field: 'name'");
+      throw const FormatException(
+        "Missing required configuration field: 'name'",
+      );
     }
 
     final entrypoint = doc['entrypoint'] as String? ?? 'lib/$name.dart';
@@ -63,6 +73,9 @@ class ProtectorConfig {
     final licensingMap = doc['licensing'] as YamlMap? ?? YamlMap();
     final licensing = LicensingConfig.fromYaml(licensingMap);
 
+    final signingMap = doc['signing'] as YamlMap? ?? YamlMap();
+    final signing = SigningConfig.fromYaml(signingMap);
+
     return ProtectorConfig(
       name: name.trim(),
       entrypoint: entrypoint.trim(),
@@ -72,6 +85,7 @@ class ProtectorConfig {
       compatibility: compatibility,
       distribution: distribution,
       licensing: licensing,
+      signing: signing,
     );
   }
 
@@ -100,19 +114,53 @@ compatibility:
 distribution:
   format: protected
 
+signing:
+  enabled: false
+  key_id: vendor-key-1
+  private_key: ""
+  public_key: ""
+
 licensing:
   mode: none
 ''';
   }
 
+  ProtectorConfig copyWith({
+    String? name,
+    String? entrypoint,
+    String? output,
+    ApiConfig? api,
+    ProtectionConfig? protection,
+    CompatibilityConfig? compatibility,
+    DistributionConfig? distribution,
+    LicensingConfig? licensing,
+    SigningConfig? signing,
+  }) {
+    return ProtectorConfig(
+      name: name ?? this.name,
+      entrypoint: entrypoint ?? this.entrypoint,
+      output: output ?? this.output,
+      api: api ?? this.api,
+      protection: protection ?? this.protection,
+      compatibility: compatibility ?? this.compatibility,
+      distribution: distribution ?? this.distribution,
+      licensing: licensing ?? this.licensing,
+      signing: signing ?? this.signing,
+    );
+  }
+
   /// Resolves absolute path to entrypoint relative to project root.
   String resolveEntrypointPath(String projectRoot) {
-    return p.isAbsolute(entrypoint) ? entrypoint : p.normalize(p.join(projectRoot, entrypoint));
+    return p.isAbsolute(entrypoint)
+        ? entrypoint
+        : p.normalize(p.join(projectRoot, entrypoint));
   }
 
   /// Resolves absolute path to output directory relative to project root.
   String resolveOutputPath(String projectRoot) {
-    return p.isAbsolute(output) ? output : p.normalize(p.join(projectRoot, output));
+    return p.isAbsolute(output)
+        ? output
+        : p.normalize(p.join(projectRoot, output));
   }
 }
 
@@ -130,10 +178,15 @@ class ApiConfig {
   });
 
   factory ApiConfig.fromYaml(YamlMap yaml) {
-    final includeList = (yaml['include'] as YamlList?)?.map((e) => e.toString()).toList() ?? <String>[];
-    final excludeList = (yaml['exclude'] as YamlList?)?.map((e) => e.toString()).toList() ?? <String>[];
+    final includeList =
+        (yaml['include'] as YamlList?)?.map((e) => e.toString()).toList() ??
+        <String>[];
+    final excludeList =
+        (yaml['exclude'] as YamlList?)?.map((e) => e.toString()).toList() ??
+        <String>[];
     final annotation = yaml['annotation'] as String?;
-    final treatUnderscore = yaml['treat_underscore_as_private'] as bool? ?? true;
+    final treatUnderscore =
+        yaml['treat_underscore_as_private'] as bool? ?? true;
 
     return ApiConfig(
       include: includeList,
@@ -171,10 +224,7 @@ class CompatibilityConfig {
   final String dartSdk;
   final String? flutterSdk;
 
-  CompatibilityConfig({
-    required this.dartSdk,
-    this.flutterSdk,
-  });
+  CompatibilityConfig({required this.dartSdk, this.flutterSdk});
 
   factory CompatibilityConfig.fromYaml(YamlMap yaml) {
     return CompatibilityConfig(
@@ -188,10 +238,7 @@ class DistributionConfig {
   final String format;
   final String? publishServer;
 
-  DistributionConfig({
-    required this.format,
-    this.publishServer,
-  });
+  DistributionConfig({required this.format, this.publishServer});
 
   factory DistributionConfig.fromYaml(YamlMap yaml) {
     return DistributionConfig(
@@ -205,15 +252,40 @@ class LicensingConfig {
   final String mode;
   final String? notes;
 
-  LicensingConfig({
-    required this.mode,
-    this.notes,
-  });
+  LicensingConfig({required this.mode, this.notes});
 
   factory LicensingConfig.fromYaml(YamlMap yaml) {
     return LicensingConfig(
       mode: yaml['mode'] as String? ?? 'none',
       notes: yaml['notes'] as String?,
+    );
+  }
+}
+
+class SigningConfig {
+  final bool enabled;
+  final String? privateKey;
+  final String? publicKey;
+  final String keyId;
+
+  SigningConfig({
+    this.enabled = false,
+    this.privateKey,
+    this.publicKey,
+    this.keyId = 'vendor-key-1',
+  });
+
+  factory SigningConfig.fromYaml(YamlMap yaml) {
+    final privateKey = (yaml['private_key'] as String?)?.trim();
+    final publicKey = (yaml['public_key'] as String?)?.trim();
+
+    return SigningConfig(
+      enabled: yaml['enabled'] as bool? ?? false,
+      privateKey: privateKey == null || privateKey.isEmpty ? null : privateKey,
+      publicKey: publicKey == null || publicKey.isEmpty ? null : publicKey,
+      keyId: (yaml['key_id'] as String?)?.trim().isNotEmpty == true
+          ? (yaml['key_id'] as String).trim()
+          : 'vendor-key-1',
     );
   }
 }

@@ -68,6 +68,12 @@
       "languageVersion": "3.4"
     },
     {
+      "name": "cryptography",
+      "rootUri": "file:///Users/mapps/.pub-cache/hosted/pub.dev/cryptography-2.9.0",
+      "packageUri": "lib/",
+      "languageVersion": "3.3"
+    },
+    {
       "name": "dart_style",
       "rootUri": "file:///Users/mapps/.pub-cache/hosted/pub.dev/dart_style-3.1.1",
       "packageUri": "lib/",

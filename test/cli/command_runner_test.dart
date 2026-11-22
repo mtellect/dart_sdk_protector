@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:dart_sdk_protector/dart_sdk_protector.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
@@ -21,10 +22,34 @@ void main() {
       expect(code, equals(0));
     });
 
+    test('build fails clearly without protector.yaml', () async {
+      final tempDir = Directory.systemTemp.createTempSync('protector_build_');
+      final origDir = Directory.current;
+      try {
+        Directory.current = tempDir;
+
+        final code = await runner.run(['build']);
+        expect(code, equals(1));
+      } finally {
+        Directory.current = origDir;
+        tempDir.deleteSync(recursive: true);
+      }
+    });
+
+    test('verify fails for a directory without a package', () async {
+      final tempDir = Directory.systemTemp.createTempSync('protector_verify_');
+      try {
+        final code = await runner.run(['verify', '--package', tempDir.path]);
+        expect(code, equals(1));
+      } finally {
+        tempDir.deleteSync(recursive: true);
+      }
+    });
+
     test('init creates protector.yaml in directory', () async {
       final tempDir = Directory.systemTemp.createTempSync('protector_test_');
+      final origDir = Directory.current;
       try {
-        final origDir = Directory.current;
         Directory.current = tempDir;
 
         final code = await runner.run(['init']);
@@ -32,9 +57,8 @@ void main() {
 
         final configFile = File(p.join(tempDir.path, 'protector.yaml'));
         expect(configFile.existsSync(), isTrue);
-
-        Directory.current = origDir;
       } finally {
+        Directory.current = origDir;
         tempDir.deleteSync(recursive: true);
       }
     });

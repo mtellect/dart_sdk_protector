@@ -1,6 +1,6 @@
 # Dart SDK Protector — Implementation Plan and Progress
 
-- **Status:** Phase 0 complete; Phase 1 starting
+- **Status:** Phase 0, Phase 1, and Phase 2 complete; Phase 3 next
 - **Last updated:** 2026-11-22
 - **Specification:** [SPECS.md](./SPECS.md)
 - **Feasibility Spike Results:** [docs/feasibility.md](./docs/feasibility.md)
@@ -25,7 +25,7 @@
 | --- | --- | --- | --- |
 | M0 | Feasibility proven | A consumer Flutter release build runs with a vendor kernel and without vendor source | `[x]` |
 | M1 | Public API extraction | Analyzer CLI produces public stubs and detects leaks | `[x]` |
-| M2 | Protected package | `build` produces dist package with kernel, stubs, manifest, and checksums | `[ ]` |
+| M2 | Protected package | `build` produces dist package with kernel, stubs, manifest, and checksums | `[x]` |
 | M3 | Consumer integration | Generated shim builds and runs the consumer app on the primary target | `[ ]` |
 | M4 | Distribution and integrity | Verify/sign/publish workflow works with a private registry | `[ ]` |
 | M5 | Optional licensing example | Vendor-defined licensing hook and example server/client work independently | `[ ]` |
