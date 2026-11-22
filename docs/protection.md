@@ -1,6 +1,6 @@
 # Kernel Protection Notes
 
-- **Status:** Phase 2 investigation
+- **Status:** Current vendor build + research notes
 - **Environment:** Dart 3.14.0, Flutter 3.50.0
 - **Related:** [CONSTRAINTS.md](../CONSTRAINTS.md), [feasibility.md](./feasibility.md)
 
@@ -8,7 +8,7 @@
 
 ## 1. What the Vendor Build Strips
 
-The Phase 2 build pipeline compiles the vendor implementation with:
+The vendor build compiles the implementation with:
 
 ```text
 --no-embed-source-text
@@ -25,6 +25,18 @@ Result:
 - Source file URIs, library URIs, member names, and string literals can remain.
 
 This is the JAR/AAR model: source removal and compiled distribution, not cryptographic DRM.
+
+### 1.1 What each party can see
+
+| Party | What they receive | What they can inspect |
+| --- | --- | --- |
+| SDK consumer in the IDE | Public stubs from `dist/lib/` | Public method signatures, types, docs |
+| SDK consumer on disk | Stubs, `.dill`, manifest, checksums | Kernel structure, names, strings, compiled logic |
+| SDK consumer using kernel tools | The `.dill` | Kernel AST and decompilable structure |
+| End user | The built AOT application | Native machine code, no separate `.dill` |
+| Vendor | Original source + build toolchain | Everything |
+
+So `processData(...)` appears to the consumer as a method signature in the stubs. Its implementation body is not in the consumer's source tree. It is inside the `.dill` and is therefore inspectable with kernel tooling.
 
 ---
 
@@ -57,13 +69,13 @@ Adding kernel-level renaming would require either:
 1. a post-processing kernel transformer that rewrites private/internal symbols while preserving public API names; or
 2. a Dart compiler/frontend-server feature.
 
-This is deferred to the hardening phase (V1.5/Phase 5). Public API names cannot be renamed because consumer source and stubs reference them.
+This remains future hardening work. Public API names cannot be renamed because consumer source and stubs reference them.
 
 ---
 
 ## 4. String-Literal Protection
 
-String literals remain in the kernel and in the final AOT application. No string encryption is implemented in Phase 2.
+String literals remain in the kernel and in the final AOT application. No string encryption is implemented.
 
 Vendors must not embed long-lived secrets, private API keys, or server authorization secrets in the SDK. Sensitive authorization belongs on the vendor backend.
 
