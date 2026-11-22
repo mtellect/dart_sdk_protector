@@ -1,6 +1,6 @@
 # Plugin SDK Support
 
-- **Status:** Plugin-aware packaging implemented; native integration tests pending
+- **Status:** Plugin-aware packaging and external stub imports implemented; device/emulator native runs pending
 - **Related:** [protection.md](./protection.md), [kernel-ast-transformer.md](./kernel-ast-transformer.md)
 
 ---
@@ -72,19 +72,20 @@ visible.
 
 ## 4. Public API rule
 
-Keep generated/native types out of the public API:
+Public stubs now import external `package:` and `dart:` types used in the
+vendor API, including re-exported names:
 
 ```dart
-// Good
-class SecureCamera {
-  Future<void> start();
-}
+import 'package:camera/camera.dart';
 
-// Avoid until external stub imports are supported
-CameraController get controller;
+class SecureCamera {
+  CameraController get controller;
+}
 ```
 
-Wrap generated bindings behind vendor-owned types.
+Wrapping generated bindings behind vendor-owned types is still the safer
+default. Native symbol names remain visible even when the Dart wrappers are
+protected.
 
 ## 5. Verification
 
@@ -96,18 +97,24 @@ test/fixtures/plugin_sdk/vendor/
 
 It verifies that a protected plugin package contains:
 
-- `lib/plugin_sdk.dart` stub only;
+- `lib/plugin_sdk.dart` stub only, including `dart:typed_data` imports;
 - no `lib/src/`;
-- `android/`, `ios/`, and `assets/`;
+- `android/` (including placeholder JNI), `ios/` (including placeholder Pigeon),
+  `hook/build.dart`, and `assets/`;
 - `flutter.plugin` and `flutter.assets` in the distribution pubspec;
 - valid checksums and strict package verification.
 
-Still required:
+Analyzer coverage for missing stub context:
+
+- `test/api/external_stub_imports_test.dart` builds a local `CameraController`
+  and JNI-generated type package and checks that generated stubs import those
+  libraries instead of rewriting the foreign types.
+
+Still required, and not runnable from this repository's unit tests:
 
 - Android device/emulator test with a real JNI or Pigeon plugin;
 - iOS device/simulator test with Swift/Objective-C;
-- FFIgen native-assets test with `hook/build.dart`;
-- public API external-type import support.
+- FFIgen compile-and-link native-assets test against a C library.
 
 ## 6. Security boundary
 

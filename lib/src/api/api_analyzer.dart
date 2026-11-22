@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/element/element.dart';
+import 'package:analyzer/dart/element/type.dart';
 import 'package:path/path.dart' as p;
 import '../config/protector_config.dart';
 import 'api_model.dart';
@@ -67,12 +68,22 @@ class ApiAnalyzer {
       exportedElements.add(exported);
     }
 
+    final requiredExports = <String, Set<String>>{};
+
     for (final element in exportedElements) {
       final name = element.name ?? '';
       if (config.api.treatUnderscoreAsPrivate && name.startsWith('_')) {
         continue;
       }
       if (_hasInternalAnnotation(element)) {
+        continue;
+      }
+
+      final sourceUri = element.library?.identifier ?? '';
+      if (_isExternalLibraryUri(sourceUri, ownPackageName: config.name)) {
+        if (name.isNotEmpty && sourceUri != 'dart:core') {
+          requiredExports.putIfAbsent(sourceUri, () => <String>{}).add(name);
+        }
         continue;
       }
 
@@ -93,6 +104,11 @@ class ApiAnalyzer {
       }
     }
 
+    final ownDeclarations = exportedElements.where((element) {
+      final sourceUri = element.library?.identifier ?? '';
+      return !_isExternalLibraryUri(sourceUri, ownPackageName: config.name);
+    }).toSet();
+
     final publicLib = PublicLibrary(
       uri: libraryUri,
       docComment: libElement.documentationComment,
@@ -103,6 +119,11 @@ class ApiAnalyzer {
       typeDefs: typeDefs,
       functions: functions,
       variables: variables,
+      requiredImports: _collectRequiredImports(
+        ownDeclarations,
+        ownPackageName: config.name,
+      ),
+      requiredExports: requiredExports.isEmpty ? null : requiredExports,
     );
 
     return PublicApiPackage(
@@ -110,6 +131,149 @@ class ApiAnalyzer {
       libraries: [publicLib],
       publicImportUris: publicImportUris,
     );
+  }
+
+  /// Collects all external `package:` and `dart:` URIs whose types appear
+  /// anywhere in the public surface of [elements].
+  ///
+  /// We only emit an import when:
+  ///  * the type originates from a *different* package/library (not the
+  ///    SDK being protected), and
+  ///  * the source URI is a `package:` or `dart:` URI (not a file URI).
+  Set<String> _collectRequiredImports(
+    Set<Element> elements, {
+    required String ownPackageName,
+  }) {
+    final imports = <String>{};
+
+    void addLibraryUri(Element? element) {
+      if (element == null) return;
+      final sourceUri = element.library?.identifier ?? '';
+      if (_isExternalLibraryUri(sourceUri, ownPackageName: ownPackageName) &&
+          sourceUri != 'dart:core') {
+        imports.add(sourceUri);
+      }
+    }
+
+    void collectFromType(DartType? type) {
+      if (type == null) return;
+      final alias = type.alias;
+      if (alias != null) {
+        addLibraryUri(alias.element);
+        for (final arg in alias.typeArguments) {
+          collectFromType(arg);
+        }
+      }
+      addLibraryUri(type.element);
+      if (type is InterfaceType) {
+        for (final arg in type.typeArguments) {
+          collectFromType(arg);
+        }
+      }
+      if (type is FunctionType) {
+        collectFromType(type.returnType);
+        for (final p in type.parameters) {
+          collectFromType(p.type);
+        }
+      }
+      if (type is RecordType) {
+        for (final field in type.positionalFields) {
+          collectFromType(field.type);
+        }
+        for (final field in type.namedFields) {
+          collectFromType(field.type);
+        }
+      }
+    }
+
+    void collectMembers({
+      required Iterable<FieldElement> fields,
+      required Iterable<ConstructorElement> constructors,
+      required Iterable<MethodElement> methods,
+      required Iterable<PropertyAccessorElement> accessors,
+    }) {
+      for (final f in fields) {
+        collectFromType(f.type);
+      }
+      for (final ctor in constructors) {
+        for (final p in ctor.parameters) {
+          collectFromType(p.type);
+        }
+      }
+      for (final method in methods) {
+        collectFromType(method.returnType);
+        for (final p in method.parameters) {
+          collectFromType(p.type);
+        }
+      }
+      for (final acc in accessors) {
+        collectFromType(acc.returnType);
+        for (final p in acc.parameters) {
+          collectFromType(p.type);
+        }
+      }
+    }
+
+    for (final element in elements) {
+      if (element is ClassElement) {
+        collectFromType(element.supertype);
+        for (final i in element.interfaces) {
+          collectFromType(i);
+        }
+        for (final m in element.mixins) {
+          collectFromType(m);
+        }
+        collectMembers(
+          fields: element.fields,
+          constructors: element.constructors,
+          methods: element.methods,
+          accessors: element.accessors,
+        );
+      } else if (element is EnumElement) {
+        collectMembers(
+          fields: element.fields,
+          constructors: element.constructors,
+          methods: element.methods,
+          accessors: element.accessors,
+        );
+      } else if (element is ExtensionElement) {
+        collectFromType(element.extendedType);
+        collectMembers(
+          fields: element.fields,
+          constructors: const [],
+          methods: element.methods,
+          accessors: element.accessors,
+        );
+      } else if (element is ExtensionTypeElement) {
+        collectFromType(element.representation.type);
+        collectMembers(
+          fields: element.fields,
+          constructors: element.constructors,
+          methods: element.methods,
+          accessors: element.accessors,
+        );
+      } else if (element is TypeAliasElement) {
+        collectFromType(element.aliasedType);
+      } else if (element is FunctionElement) {
+        collectFromType(element.returnType);
+        for (final p in element.parameters) {
+          collectFromType(p.type);
+        }
+      } else if (element is TopLevelVariableElement) {
+        collectFromType(element.type);
+      }
+    }
+
+    return imports;
+  }
+
+  bool _isExternalLibraryUri(
+    String sourceUri, {
+    required String ownPackageName,
+  }) {
+    if (sourceUri.isEmpty) return false;
+    if (sourceUri.startsWith('package:$ownPackageName/')) return false;
+    return sourceUri.startsWith('package:') || sourceUri.startsWith('dart:');
   }
 
   PublicClass _modelClass(ClassElement cls) {

@@ -49,8 +49,9 @@ Guides: [ci.md](./ci.md), [publishing.md](./publishing.md), and [private-registr
 - [x] Plugin-aware packaging preserves `flutter.plugin` and `flutter.assets`.
 - [x] Copies `android/`, `ios/`, `macos/`, `linux/`, `windows/`, `web/`, assets, fonts, and hooks.
 - [x] Plugin fixture verifies native files are packaged and `lib/src/` is excluded.
-- [ ] Native Android/iOS integration test with JNI/Pigeon/FFI.
-- [ ] External-type imports in generated public stubs.
+- [ ] Native Android/iOS device/emulator run with a real JNI or Pigeon plugin.
+- [x] External-type imports in generated public stubs.
+- [x] Packaging coverage for `hook/build.dart`, JNI, and Pigeon placeholders.
 
 Details: [plugin-sdks.md](./plugin-sdks.md).
 
