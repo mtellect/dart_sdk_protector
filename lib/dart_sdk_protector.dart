@@ -1,3 +1,4 @@
+export 'src/annotations/protected_sdk_public.dart';
 export 'src/api/api_analyzer.dart';
 export 'src/api/api_metadata.dart';
 export 'src/api/api_model.dart';

@@ -72,6 +72,7 @@ class PublicLibrary {
 class PublicClass {
   final String name;
   final String? docComment;
+  final List<String> annotations;
   final bool isAbstract;
   final bool isSealed;
   final bool isInterface;
@@ -87,6 +88,7 @@ class PublicClass {
   PublicClass({
     required this.name,
     this.docComment,
+    this.annotations = const [],
     this.isAbstract = false,
     this.isSealed = false,
     this.isInterface = false,
@@ -104,6 +106,7 @@ class PublicClass {
     return {
       'name': name,
       if (docComment != null) 'doc': docComment,
+      if (annotations.isNotEmpty) 'annotations': annotations,
       'is_abstract': isAbstract,
       'type_parameters': typeParameters,
       if (superclass != null) 'superclass': superclass,
@@ -119,6 +122,7 @@ class PublicClass {
 class PublicConstructor {
   final String name; // empty for unnamed constructor
   final String? docComment;
+  final List<String> annotations;
   final bool isFactory;
   final bool isConst;
   final List<PublicParameter> parameters;
@@ -126,6 +130,7 @@ class PublicConstructor {
   PublicConstructor({
     required this.name,
     this.docComment,
+    this.annotations = const [],
     this.isFactory = false,
     this.isConst = false,
     required this.parameters,
@@ -136,6 +141,7 @@ class PublicConstructor {
       'name': name,
       'is_factory': isFactory,
       'is_const': isConst,
+      if (annotations.isNotEmpty) 'annotations': annotations,
       'parameters': parameters.map((p) => p.toJson()).toList(),
     };
   }
@@ -145,6 +151,7 @@ class PublicField {
   final String name;
   final String type;
   final String? docComment;
+  final List<String> annotations;
   final bool isStatic;
   final bool isFinal;
   final bool isConst;
@@ -153,6 +160,7 @@ class PublicField {
     required this.name,
     required this.type,
     this.docComment,
+    this.annotations = const [],
     this.isStatic = false,
     this.isFinal = false,
     this.isConst = false,
@@ -162,6 +170,8 @@ class PublicField {
     return {
       'name': name,
       'type': type,
+      if (docComment != null) 'doc': docComment,
+      if (annotations.isNotEmpty) 'annotations': annotations,
       'is_static': isStatic,
       'is_final': isFinal,
       'is_const': isConst,
@@ -173,6 +183,7 @@ class PublicMethod {
   final String name;
   final String returnType;
   final String? docComment;
+  final List<String> annotations;
   final bool isStatic;
   final bool isOperator;
   final bool isGetter;
@@ -184,6 +195,7 @@ class PublicMethod {
     required this.name,
     required this.returnType,
     this.docComment,
+    this.annotations = const [],
     this.isStatic = false,
     this.isOperator = false,
     this.isGetter = false,
@@ -196,6 +208,8 @@ class PublicMethod {
     return {
       'name': name,
       'return_type': returnType,
+      if (docComment != null) 'doc': docComment,
+      if (annotations.isNotEmpty) 'annotations': annotations,
       'is_static': isStatic,
       'is_getter': isGetter,
       'is_setter': isSetter,
@@ -238,6 +252,7 @@ class PublicParameter {
 class PublicEnum {
   final String name;
   final String? docComment;
+  final List<String> annotations;
   final List<String> constants;
   final List<PublicField> fields;
   final List<PublicMethod> methods;
@@ -245,6 +260,7 @@ class PublicEnum {
   PublicEnum({
     required this.name,
     this.docComment,
+    this.annotations = const [],
     required this.constants,
     this.fields = const [],
     this.methods = const [],
@@ -253,7 +269,8 @@ class PublicEnum {
   Map<String, dynamic> toJson() {
     return {
       'name': name,
-      'constants': constants,
+      if (docComment != null) 'doc': docComment,
+      if (annotations.isNotEmpty) 'annotations': annotations,
       'fields': fields.map((f) => f.toJson()).toList(),
       'methods': methods.map((m) => m.toJson()).toList(),
     };

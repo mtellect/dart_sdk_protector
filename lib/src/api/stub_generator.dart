@@ -97,6 +97,13 @@ class StubGenerator {
   void _writeClass(StringBuffer buffer, PublicClass c) {
     if (c.docComment != null) buffer.writeln(c.docComment);
 
+    // Emit @ProtectedSDKPublic annotation if the class carries it
+    if (c.annotations.isNotEmpty) {
+      for (final annotation in c.annotations) {
+        buffer.writeln('@$annotation');
+      }
+    }
+
     final modifiers = [
       if (c.isSealed) 'sealed',
       if (c.isAbstract) 'abstract',

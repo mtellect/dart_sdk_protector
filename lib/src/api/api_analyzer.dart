@@ -71,11 +71,16 @@ class ApiAnalyzer {
 
     for (final element in exportedElements) {
       final name = element.name ?? '';
-      if (config.api.treatUnderscoreAsPrivate && name.startsWith('_')) {
-        continue;
-      }
-      if (_hasInternalAnnotation(element)) {
-        continue;
+      final bool excludeByUnderscore = config.api.treatUnderscoreAsPrivate && name.startsWith('_');
+      final bool excludeByInternal = _hasInternalAnnotation(element);
+      final hasApiAnnotation = config.api.annotation != null && _hasApiAnnotation(element, config.api.annotation!);
+
+      if (excludeByUnderscore || excludeByInternal) {
+        // If the API annotation is configured and the element carries it,
+        // include it regardless of the original exclusion rules.
+        if (!hasApiAnnotation) {
+          continue;
+        }
       }
 
       final sourceUri = element.library?.identifier ?? '';
@@ -505,6 +510,18 @@ class ApiAnalyzer {
     for (final metadata in element.metadata.annotations) {
       final name = metadata.element?.displayName ?? '';
       if (name == 'internal' || name == 'ProtectedSDKInternal') {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Checks whether [element] carries the given [annotationName].
+  /// Compares against the display name of the annotation's class.
+  bool _hasApiAnnotation(Element element, String annotationName) {
+    for (final metadata in element.metadata.annotations) {
+      final name = metadata.element?.displayName ?? '';
+      if (name == annotationName) {
         return true;
       }
     }

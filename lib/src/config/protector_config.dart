@@ -259,13 +259,20 @@ class CompatibilityConfig {
 class DistributionConfig {
   final String format;
   final String? publishServer;
+  final String? registryType; // pub or private
+  final String? registryUrl;
+  final String? packageName;
 
-  DistributionConfig({required this.format, this.publishServer});
+DistributionConfig({
+    required this.format, this.publishServer, this.registryType, this.registryUrl, this.packageName});
 
   factory DistributionConfig.fromYaml(YamlMap yaml) {
     return DistributionConfig(
       format: yaml['format'] as String? ?? 'protected',
       publishServer: yaml['publish_server'] as String?,
+      registryType: yaml['registry']?['type'] as String?,
+      registryUrl: yaml['registry']?['url'] as String?,
+      packageName: yaml['package']?['name'] as String?,
     );
   }
 }
