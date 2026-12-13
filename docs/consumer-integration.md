@@ -65,7 +65,7 @@ Flutter's build commands do not all expose `--frontend-server-starter-path` dire
 | `flutter build linux` / `windows` | `FRONTEND_SERVER_STARTER_PATH` environment variable |
 | `flutter run` / `flutter test` | `--frontend-server-starter-path` CLI option |
 | `flutter build bundle` | Not supported by this shim |
-| `flutter build web` | Not supported; kernel artifacts are not consumed by dart2js/dart2wasm |
+| `flutter build web` | Not supported; kernel artifacts are not consumed by dart2js/dart2wasm. Tracked in [#5](https://github.com/mtellect/dart_sdk_protector/issues/5). |
 
 For release/profile AOT builds the starter performs:
 

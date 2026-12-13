@@ -143,6 +143,10 @@ Still required, and not runnable from this repository's unit tests:
 - iOS device/simulator test with Swift/Objective-C;
 - FFIgen compile-and-link native-assets test against a C library.
 
+Protected-consumer device coverage for the VTO engine (camera, MediaPipe,
+`flutter_scene` hooks) is tracked in
+[#6](https://github.com/mtellect/dart_sdk_protector/issues/6).
+
 The fixture now ships a real Pigeon `BatteryApi` (macOS via IOKit, iOS via
 `UIDevice`, Android via `BatteryManager`). It is exercised end to end by the
 macOS consumer integration build in `test/consumer/plugin_app_build_integration_test.dart`,
