@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 
 import '../config/protector_config.dart';
 import 'api_model.dart';
+import 'public_import_resolver.dart';
 
 class ApiAnalyzer {
   final ProtectorConfig config;
@@ -71,9 +72,12 @@ class ApiAnalyzer {
 
     for (final element in exportedElements) {
       final name = element.name ?? '';
-      final bool excludeByUnderscore = config.api.treatUnderscoreAsPrivate && name.startsWith('_');
+      final bool excludeByUnderscore =
+          config.api.treatUnderscoreAsPrivate && name.startsWith('_');
       final bool excludeByInternal = _hasInternalAnnotation(element);
-      final hasApiAnnotation = config.api.annotation != null && _hasApiAnnotation(element, config.api.annotation!);
+      final hasApiAnnotation =
+          config.api.annotation != null &&
+          _hasApiAnnotation(element, config.api.annotation!);
 
       if (excludeByUnderscore || excludeByInternal) {
         // If the API annotation is configured and the element carries it,
@@ -113,6 +117,19 @@ class ApiAnalyzer {
       return !_isExternalLibraryUri(sourceUri, ownPackageName: config.name);
     }).toSet();
 
+    final resolver = PublicImportResolver(projectRoot: projectRoot);
+    final warnings = <String>[];
+    final requiredImports = _rewriteInternalImports(
+      _collectRequiredImports(ownDeclarations, ownPackageName: config.name),
+      resolver,
+      warnings,
+    );
+    final rewrittenExports = _rewriteInternalExports(
+      requiredExports,
+      resolver,
+      warnings,
+    );
+
     final publicLib = PublicLibrary(
       uri: libraryUri,
       docComment: libElement.documentationComment,
@@ -123,18 +140,72 @@ class ApiAnalyzer {
       typeDefs: typeDefs,
       functions: functions,
       variables: variables,
-      requiredImports: _collectRequiredImports(
-        ownDeclarations,
-        ownPackageName: config.name,
-      ),
-      requiredExports: requiredExports.isEmpty ? null : requiredExports,
+      requiredImports: requiredImports.keys.toSet(),
+      requiredExports: rewrittenExports.isEmpty ? null : rewrittenExports,
     );
 
     return PublicApiPackage(
       name: config.name,
       libraries: [publicLib],
       publicImportUris: publicImportUris,
+      warnings: warnings,
     );
+  }
+
+  /// Rewrites `package:<pkg>/src/...` imports to public libraries when the
+  /// dependency exposes the same symbols through a public `export`.
+  Map<String, Set<String>> _rewriteInternalImports(
+    Map<String, Set<String>> imports,
+    PublicImportResolver resolver,
+    List<String> warnings,
+  ) {
+    final rewritten = <String, Set<String>>{};
+    for (final entry in imports.entries) {
+      final target = _resolveImport(entry.key, entry.value, resolver, warnings);
+      rewritten.putIfAbsent(target, () => <String>{}).addAll(entry.value);
+    }
+    return rewritten;
+  }
+
+  Map<String, Set<String>> _rewriteInternalExports(
+    Map<String, Set<String>> exports,
+    PublicImportResolver resolver,
+    List<String> warnings,
+  ) {
+    final rewritten = <String, Set<String>>{};
+    for (final entry in exports.entries) {
+      final target = _resolveImport(entry.key, entry.value, resolver, warnings);
+      rewritten.putIfAbsent(target, () => <String>{}).addAll(entry.value);
+    }
+    return rewritten;
+  }
+
+  String _resolveImport(
+    String uri,
+    Set<String> symbols,
+    PublicImportResolver resolver,
+    List<String> warnings,
+  ) {
+    if (!_isInternalImportUri(uri)) return uri;
+    final resolved = resolver.resolve(uri, symbols);
+    if (resolved != null) return resolved;
+
+    final names = symbols.where((symbol) => symbol.isNotEmpty).toList()..sort();
+    final warning =
+        'Public API references internal library $uri; no public library '
+        'provably exports ${names.isEmpty ? 'the referenced symbols' : names.join(', ')}. '
+        'Generated stubs will import the internal path.';
+    if (!warnings.contains(warning)) warnings.add(warning);
+    return uri;
+  }
+
+  static bool _isInternalImportUri(String uri) {
+    if (!uri.startsWith('package:')) return false;
+    final rest = uri.substring('package:'.length);
+    final slash = rest.indexOf('/');
+    if (slash <= 0 || slash == rest.length - 1) return false;
+    final path = rest.substring(slash + 1);
+    return path.startsWith('src/') || path.contains('/src/');
   }
 
   /// Collects all external `package:` and `dart:` URIs whose types appear
@@ -144,18 +215,20 @@ class ApiAnalyzer {
   ///  * the type originates from a *different* package/library (not the
   ///    SDK being protected), and
   ///  * the source URI is a `package:` or `dart:` URI (not a file URI).
-  Set<String> _collectRequiredImports(
+  Map<String, Set<String>> _collectRequiredImports(
     Set<Element> elements, {
     required String ownPackageName,
   }) {
-    final imports = <String>{};
+    final imports = <String, Set<String>>{};
 
     void addLibraryUri(Element? element) {
       if (element == null) return;
       final sourceUri = element.library?.identifier ?? '';
       if (_isExternalLibraryUri(sourceUri, ownPackageName: ownPackageName) &&
           sourceUri != 'dart:core') {
-        imports.add(sourceUri);
+        final names = imports.putIfAbsent(sourceUri, () => <String>{});
+        final name = element.name;
+        if (name != null && name.isNotEmpty) names.add(name);
       }
     }
 

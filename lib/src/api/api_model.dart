@@ -4,10 +4,16 @@ class PublicApiPackage {
   final List<PublicLibrary> libraries;
   final Set<String> publicImportUris;
 
+  /// Non-fatal analyzer warnings, such as an internal import that could not
+  /// be mapped to a public library. Not serialized into `api.json`, so the
+  /// public API hash stays stable.
+  final List<String> warnings;
+
   PublicApiPackage({
     required this.name,
     required this.libraries,
     required this.publicImportUris,
+    this.warnings = const [],
   });
 
   Map<String, dynamic> toJson() {
@@ -23,6 +29,7 @@ class PublicLibrary {
   final String uri;
   final String? docComment;
   final Set<String>? requiredImports;
+
   /// Library URI -> shown names for re-exported external declarations.
   final Map<String, Set<String>>? requiredExports;
   final List<PublicClass> classes;

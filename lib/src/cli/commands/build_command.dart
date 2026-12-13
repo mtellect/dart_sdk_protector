@@ -132,6 +132,10 @@ class BuildCommand extends Command<int> {
 
     final result = await packager.build(target: target, strictLeaks: strict);
 
+    for (final warning in result.warnings) {
+      logger.warn(warning);
+    }
+
     logger.success('Protected package built: ${result.distDirectory.path}');
     logger.info('  Version:        ${result.manifest.version}');
     logger.info('  Kernel:         ${result.compileResult.kernelFile.path}');

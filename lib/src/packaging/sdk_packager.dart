@@ -26,6 +26,7 @@ class PackageBuildResult {
   final bool signed;
   final bool plugin;
   final Map<String, String> symbolRenames;
+  final List<String> warnings;
 
   PackageBuildResult({
     required this.distDirectory,
@@ -35,6 +36,7 @@ class PackageBuildResult {
     required this.signed,
     required this.symbolRenames,
     this.plugin = false,
+    this.warnings = const [],
   });
 }
 
@@ -305,6 +307,7 @@ class SdkPackager {
         signed: signed,
         symbolRenames: symbolRenames,
         plugin: pubspecInfo.isPlugin,
+        warnings: publicPackage.warnings,
       );
     } catch (_) {
       if (stagingDir.existsSync()) {
