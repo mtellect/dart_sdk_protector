@@ -21,11 +21,20 @@ class ChecksumRecord {
   final String algorithm;
   final Map<String, String> files;
 
-  ChecksumRecord({this.algorithm = 'sha256', required this.files});
+  /// Package-relative roots that are build outputs and are intentionally
+  /// excluded from checksums and strict verification.
+  final List<String> generatedPaths;
+
+  ChecksumRecord({
+    this.algorithm = 'sha256',
+    required this.files,
+    List<String> generatedPaths = const [],
+  }) : generatedPaths = normalizeGeneratedPaths(generatedPaths);
 
   Map<String, dynamic> toJson() {
     return {
       'algorithm': algorithm,
+      if (generatedPaths.isNotEmpty) 'generated_paths': generatedPaths,
       'files': Map.fromEntries(
         files.entries.toList()..sort((a, b) => a.key.compareTo(b.key)),
       ),
@@ -34,9 +43,11 @@ class ChecksumRecord {
 
   factory ChecksumRecord.fromJson(Map<String, dynamic> json) {
     final rawFiles = json['files'] as Map<String, dynamic>? ?? {};
+    final rawGenerated = json['generated_paths'] as List<dynamic>? ?? const [];
     return ChecksumRecord(
       algorithm: json['algorithm'] as String? ?? 'sha256',
       files: rawFiles.map((k, v) => MapEntry(k, v.toString())),
+      generatedPaths: rawGenerated.map((value) => value.toString()).toList(),
     );
   }
 
@@ -47,9 +58,16 @@ class ChecksumRecord {
   }
 
   /// Computes checksums for all files in the given directory (excluding metadata/checksums.json itself).
-  static ChecksumRecord compute(Directory directory) {
+  ///
+  /// Paths in [generatedPaths] are skipped. They are build outputs created by
+  /// dependency hooks or code generators after the package is verified.
+  static ChecksumRecord compute(
+    Directory directory, {
+    List<String> generatedPaths = const [],
+  }) {
     final fileMap = <String, String>{};
     final rootPath = directory.path;
+    final normalizedGenerated = normalizeGeneratedPaths(generatedPaths);
 
     for (final entity in directory.listSync(recursive: true)) {
       if (entity is File) {
@@ -57,6 +75,7 @@ class ChecksumRecord {
         // Exclude checksums.json itself and local tooling artifacts.
         if (relPath == 'metadata/checksums.json') continue;
         if (_isIgnored(relPath)) continue;
+        if (isGeneratedPath(relPath, normalizedGenerated)) continue;
 
         final bytes = entity.readAsBytesSync();
         final hash = sha256.convert(bytes).toString();
@@ -64,7 +83,7 @@ class ChecksumRecord {
       }
     }
 
-    return ChecksumRecord(files: fileMap);
+    return ChecksumRecord(files: fileMap, generatedPaths: normalizedGenerated);
   }
 
   /// Verifies files on disk against the checksum record.
@@ -107,6 +126,7 @@ class ChecksumRecord {
       final relPath = toPackagePath(p.relative(entity.path, from: rootPath));
       if (relPath == 'metadata/checksums.json') continue;
       if (_isIgnored(relPath)) continue;
+      if (isGeneratedPath(relPath, generatedPaths)) continue;
       if (!files.containsKey(relPath)) {
         issues.add('Unrecorded file: $relPath');
       }
@@ -117,6 +137,57 @@ class ChecksumRecord {
 
   static String sha256OfFile(File file) {
     return sha256.convert(file.readAsBytesSync()).toString();
+  }
+
+  /// Normalizes and validates generated output roots.
+  ///
+  /// This mirrors the config validation so a tampered or hand-written
+  /// `checksums.json` cannot exclude `lib/`, `metadata/`, or `kernel/`.
+  static List<String> normalizeGeneratedPaths(Iterable<String> paths) {
+    final normalized = <String>[];
+    for (final value in paths) {
+      final path = value.trim();
+      if (path.isEmpty) {
+        throw const FormatException('Generated path must not be empty.');
+      }
+      if (path.contains('\\') || path.startsWith('/') || path.contains(':')) {
+        throw FormatException(
+          'Generated path "$value" must be package-relative and use "/" '
+          'separators.',
+        );
+      }
+      final trimmed = path.replaceAll(RegExp(r'/+$'), '');
+      final segments = trimmed.split('/');
+      if (segments.any(
+        (segment) => segment.isEmpty || segment == '.' || segment == '..',
+      )) {
+        throw FormatException(
+          'Generated path "$value" must not contain empty, "." or ".." '
+          'segments.',
+        );
+      }
+      final root = segments.first;
+      if (root == 'lib' || root == 'metadata' || root == 'kernel') {
+        throw FormatException(
+          'Generated path "$value" is reserved; generated outputs must not '
+          'live under lib/, metadata/, or kernel/.',
+        );
+      }
+      if (!normalized.contains(trimmed)) normalized.add(trimmed);
+    }
+    return List.unmodifiable(normalized);
+  }
+
+  /// Returns true when [relativePath] is equal to or inside a generated root.
+  static bool isGeneratedPath(
+    String relativePath,
+    List<String> generatedPaths,
+  ) {
+    final normalized = toPackagePath(relativePath);
+    for (final root in generatedPaths) {
+      if (normalized == root || normalized.startsWith('$root/')) return true;
+    }
+    return false;
   }
 
   /// Normalizes a platform path for storage in portable JSON metadata.

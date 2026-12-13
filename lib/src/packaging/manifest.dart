@@ -56,6 +56,9 @@ class SdkManifest {
   final String publicApiHash;
   final Map<String, dynamic> dependencies;
   final Map<String, dynamic> licensing;
+
+  /// Package-relative build-output roots that are excluded from checksums.
+  final List<String> generatedPaths;
   final String createdAt;
   final Map<String, dynamic>? signature;
 
@@ -74,6 +77,7 @@ class SdkManifest {
     required this.publicApiHash,
     required this.dependencies,
     required this.licensing,
+    this.generatedPaths = const [],
     required this.createdAt,
     this.signature,
   });
@@ -93,6 +97,7 @@ class SdkManifest {
       'public_api': {'path': publicApiPath, 'hash': publicApiHash},
       'dependencies': dependencies,
       'licensing': licensing,
+      if (generatedPaths.isNotEmpty) 'generated_paths': generatedPaths,
       'created_at': createdAt,
       if (signature != null) 'signature': signature,
     };
@@ -121,6 +126,9 @@ class SdkManifest {
       publicApiHash: publicApiMap['hash'] as String? ?? '',
       dependencies: json['dependencies'] as Map<String, dynamic>? ?? {},
       licensing: json['licensing'] as Map<String, dynamic>? ?? {},
+      generatedPaths: (json['generated_paths'] as List<dynamic>? ?? const [])
+          .map((value) => value.toString())
+          .toList(),
       createdAt:
           json['created_at'] as String? ??
           DateTime.now().toUtc().toIso8601String(),

@@ -244,6 +244,7 @@ class SdkPackager {
           if (config.licensing.gracePeriodHours != null)
             'grace_period_hours': config.licensing.gracePeriodHours,
         },
+        generatedPaths: config.protection.generatedPaths,
         createdAt: _buildTimestamp(),
       );
 
@@ -268,8 +269,13 @@ class SdkPackager {
       );
       manifest.writeToFile(manifestFile);
 
-      // 6. Generate checksums over the complete package.
-      final checksums = ChecksumRecord.compute(stagingDir);
+      // 6. Generate checksums over the complete package. Declared build
+      // outputs are recorded in the manifest/checksum metadata but excluded
+      // from the file list so consumer builds can generate them later.
+      final checksums = ChecksumRecord.compute(
+        stagingDir,
+        generatedPaths: config.protection.generatedPaths,
+      );
       final checksumsFile = File(
         p.join(stagingDir.path, 'metadata', 'checksums.json'),
       );

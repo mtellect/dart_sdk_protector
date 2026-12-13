@@ -133,7 +133,7 @@ class PackageVerifier {
       );
     }
 
-    _verifyChecksums(packageDirectory, strict, error);
+    _verifyChecksums(packageDirectory, strict, manifest.generatedPaths, error);
     _verifyPubspec(packageDirectory, manifest, error);
     _verifyPluginLayout(packageDirectory, error, warning);
     _verifyArtifacts(packageDirectory, manifest, error, warning);
@@ -162,6 +162,7 @@ class PackageVerifier {
   void _verifyChecksums(
     Directory packageDirectory,
     bool strict,
+    List<String> manifestGeneratedPaths,
     void Function(String) error,
   ) {
     final checksumsFile = File(
@@ -179,6 +180,35 @@ class PackageVerifier {
         return;
       }
       final record = ChecksumRecord.fromJson(decoded);
+
+      final declared = manifestGeneratedPaths.toSet();
+      final recorded = record.generatedPaths.toSet();
+      final recordedOnly = recorded.difference(declared);
+      final declaredOnly = declared.difference(recorded);
+      if (recordedOnly.isNotEmpty) {
+        error(
+          'Checksum metadata declares generated paths missing from the '
+          'manifest: ${recordedOnly.join(', ')}',
+        );
+      }
+      if (declaredOnly.isNotEmpty) {
+        error(
+          'Manifest declares generated paths missing from checksum metadata: '
+          '${declaredOnly.join(', ')}',
+        );
+      }
+      for (final generatedPath in record.generatedPaths) {
+        final overlapping = record.files.keys.where(
+          (file) => file == generatedPath || file.startsWith('$generatedPath/'),
+        );
+        if (overlapping.isNotEmpty) {
+          error(
+            'Generated path "$generatedPath" is also checksummed: '
+            '${overlapping.join(', ')}',
+          );
+        }
+      }
+
       final mismatches = strict
           ? record.verifyStrict(packageDirectory)
           : record.verify(packageDirectory);

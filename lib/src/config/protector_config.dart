@@ -107,6 +107,9 @@ protection:
   embed_source_text: false
   strip_debug_metadata: true
   rename_internal_symbols: false
+  # Package-relative directories written by build hooks or code generators.
+  # They are excluded from checksums and strict verification.
+  generated_paths: []
 
 compatibility:
   dart_sdk: ">=3.14.0 <4.0.0"
@@ -200,11 +203,21 @@ class ApiConfig {
 }
 
 class ProtectionConfig {
+  /// Package-relative roots skipped by strict checksum verification because
+  /// they are written by build hooks or code generators during a consumer
+  /// build (for example `flutter_scene_generated`).
+  static const List<String> reservedGeneratedRoots = [
+    'lib',
+    'metadata',
+    'kernel',
+  ];
+
   final String strategy;
   final bool embedSourceText;
   final bool stripDebugMetadata;
   final bool splitByTarget;
   final bool renameInternalSymbols;
+  final List<String> generatedPaths;
 
   ProtectionConfig({
     required this.strategy,
@@ -212,6 +225,7 @@ class ProtectionConfig {
     required this.stripDebugMetadata,
     required this.splitByTarget,
     this.renameInternalSymbols = false,
+    this.generatedPaths = const [],
   });
 
   factory ProtectionConfig.fromYaml(YamlMap yaml) {
@@ -221,6 +235,7 @@ class ProtectionConfig {
       stripDebugMetadata: yaml['strip_debug_metadata'] as bool? ?? true,
       splitByTarget: yaml['split_by_target'] as bool? ?? true,
       renameInternalSymbols: yaml['rename_internal_symbols'] as bool? ?? false,
+      generatedPaths: parseGeneratedPaths(yaml['generated_paths']),
     );
   }
 
@@ -230,6 +245,7 @@ class ProtectionConfig {
     bool? stripDebugMetadata,
     bool? splitByTarget,
     bool? renameInternalSymbols,
+    List<String>? generatedPaths,
   }) {
     return ProtectionConfig(
       strategy: strategy ?? this.strategy,
@@ -238,7 +254,78 @@ class ProtectionConfig {
       splitByTarget: splitByTarget ?? this.splitByTarget,
       renameInternalSymbols:
           renameInternalSymbols ?? this.renameInternalSymbols,
+      generatedPaths: generatedPaths ?? this.generatedPaths,
     );
+  }
+
+  /// Parses and validates the `protection.generated_paths` list.
+  ///
+  /// Entries must be package-relative POSIX paths. Absolute paths, `..`
+  /// segments, and the reserved `lib/`, `metadata/`, and `kernel/` roots are
+  /// rejected: excluding those from checksums would hide source or artifact
+  /// tampering.
+  static List<String> parseGeneratedPaths(dynamic value) {
+    if (value == null) return const [];
+    if (value is! YamlList && value is! List) {
+      throw const FormatException(
+        'protection.generated_paths must be a YAML list of package-relative paths.',
+      );
+    }
+
+    final paths = <String>[];
+    for (final entry in value as Iterable) {
+      if (entry is! String) {
+        throw const FormatException(
+          'protection.generated_paths entries must be strings.',
+        );
+      }
+      final normalized = normalizeGeneratedPath(entry);
+      if (!paths.contains(normalized)) paths.add(normalized);
+    }
+    return List.unmodifiable(paths);
+  }
+
+  /// Validates a single generated path and returns its normalized form.
+  static String normalizeGeneratedPath(String value) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) {
+      throw const FormatException(
+        'protection.generated_paths entries must not be empty.',
+      );
+    }
+    if (trimmed.contains('\\')) {
+      throw FormatException(
+        'protection.generated_paths entry "$value" must use POSIX "/" '
+        'separators.',
+      );
+    }
+    if (trimmed.startsWith('/') || trimmed.contains(':')) {
+      throw FormatException(
+        'protection.generated_paths entry "$value" must be package-relative, '
+        'not absolute.',
+      );
+    }
+
+    final trimmedSlashes = trimmed.replaceAll(RegExp(r'/+$'), '');
+    final segments = trimmedSlashes.split('/');
+    if (segments.any(
+      (segment) => segment.isEmpty || segment == '.' || segment == '..',
+    )) {
+      throw FormatException(
+        'protection.generated_paths entry "$value" must not contain empty, '
+        '"." or ".." segments.',
+      );
+    }
+
+    final normalized = segments.join('/');
+    if (reservedGeneratedRoots.contains(normalized) ||
+        reservedGeneratedRoots.any((root) => normalized.startsWith('$root/'))) {
+      throw FormatException(
+        'protection.generated_paths entry "$value" is reserved. Generated '
+        'outputs must not live under ${reservedGeneratedRoots.join('/, ')}/.',
+      );
+    }
+    return normalized;
   }
 }
 
@@ -263,8 +350,13 @@ class DistributionConfig {
   final String? registryUrl;
   final String? packageName;
 
-DistributionConfig({
-    required this.format, this.publishServer, this.registryType, this.registryUrl, this.packageName});
+  DistributionConfig({
+    required this.format,
+    this.publishServer,
+    this.registryType,
+    this.registryUrl,
+    this.packageName,
+  });
 
   factory DistributionConfig.fromYaml(YamlMap yaml) {
     return DistributionConfig(
