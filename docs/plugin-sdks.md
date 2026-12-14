@@ -87,6 +87,30 @@ Wrapping generated bindings behind vendor-owned types is still the safer
 default. Native symbol names remain visible even when the Dart wrappers are
 protected.
 
+### 4.1 Public library rewriting
+
+The analyzer sees the library that **defines** a type, which is often a
+`package:*/src/*` path. Generated stubs rewrite those imports to a public
+library when the dependency exports the same symbols:
+
+```text
+package:camera/src/camera_controller.dart
+  -> package:camera/camera.dart
+
+package:camera_platform_interface/src/types/camera_description.dart
+  -> package:camera_platform_interface/camera_platform_interface.dart
+```
+
+Resolution reads the vendor's `.dart_tool/package_config.json`, scans the
+dependency's public `lib/` libraries (skipping `src/`), and follows direct and
+transitive `export` directives with `show`/`hide` combinators.
+
+If no public library provably covers every referenced symbol, the build keeps
+the internal import and prints a warning naming the URI and symbols. That
+warning is the signal to re-export the type from the dependency or wrap it in a
+vendor-owned type. The rewrite is best-effort; it never guesses through a
+partial export.
+
 ## 5. Verification
 
 Current fixture:
@@ -106,15 +130,22 @@ It verifies that a protected plugin package contains:
 
 Analyzer coverage for missing stub context:
 
-- `test/api/external_stub_imports_test.dart` builds a local `CameraController`
-  and JNI-generated type package and checks that generated stubs import those
-  libraries instead of rewriting the foreign types.
+- `test/api/external_stub_imports_test.dart` builds a local package that
+  defines `CameraController` under `lib/src/` and checks that generated stubs
+  import the public barrel instead, plus a partial-export warning case.
+- `test/api/public_import_resolver_test.dart` covers direct and transitive
+  exports, relative exports, `show`/`hide`, root-library preference, and
+  missing package config.
 
 Still required, and not runnable from this repository's unit tests:
 
 - Android device/emulator test with a real JNI or Pigeon plugin;
 - iOS device/simulator test with Swift/Objective-C;
 - FFIgen compile-and-link native-assets test against a C library.
+
+Protected-consumer device coverage for the VTO engine (camera, MediaPipe,
+`flutter_scene` hooks) is tracked in
+[#6](https://github.com/mtellect/dart_sdk_protector/issues/6).
 
 The fixture now ships a real Pigeon `BatteryApi` (macOS via IOKit, iOS via
 `UIDevice`, Android via `BatteryManager`). It is exercised end to end by the

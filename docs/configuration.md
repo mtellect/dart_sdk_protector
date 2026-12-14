@@ -21,6 +21,8 @@ protection:
   strip_debug_metadata: true
   split_by_target: true
   rename_internal_symbols: false
+  generated_paths:
+    - flutter_scene_generated
 
 compatibility:
   dart_sdk: ">=3.14.0 <4.0.0"
@@ -63,6 +65,7 @@ licensing:
 | `protection.embed_source_text` | Must remain `false` for protected distribution. |
 | `protection.strip_debug_metadata` | Disables debug symbol/metadata emission. |
 | `protection.rename_internal_symbols` | Kernel AST renaming of internal classes and private/internal members while preserving public API names. |
+| `protection.generated_paths` | Package-relative directories written by build hooks or code generators during a consumer build (e.g. `flutter_scene_generated`). They are excluded from checksums and strict verification; `lib/`, `metadata/`, and `kernel/` are reserved and rejected. |
 | `compatibility.dart_sdk` | Required Dart SDK range. |
 | `compatibility.flutter_sdk` | Required Flutter SDK range. |
 | `distribution.publish_server` | Optional private registry URL. |

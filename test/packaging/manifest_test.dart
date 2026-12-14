@@ -31,6 +31,7 @@ void main() {
           'flutter': {'sdk': 'flutter'},
         },
         licensing: const {'mode': 'none'},
+        generatedPaths: const ['flutter_scene_generated'],
         createdAt: '2026-11-22T00:00:00.000Z',
         signature: const {
           'algorithm': 'ed25519',
@@ -53,6 +54,7 @@ void main() {
         expect(decoded.targets, equals(['flutter']));
         expect(decoded.artifacts.single.byteSize, equals(1234));
         expect(decoded.dependencies['http'], equals('^1.0.0'));
+        expect(decoded.generatedPaths, equals(['flutter_scene_generated']));
         expect(decoded.signature?['algorithm'], equals('ed25519'));
       } finally {
         tempDir.deleteSync(recursive: true);

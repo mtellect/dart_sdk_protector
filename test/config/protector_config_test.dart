@@ -50,6 +50,56 @@ protection:
     expect(config.protection.renameInternalSymbols, isTrue);
   });
 
+  test('parses and normalizes generated build output paths', () {
+    const yaml = '''
+name: test_sdk
+protection:
+  generated_paths:
+    - flutter_scene_generated
+    - build/generated/
+    - flutter_scene_generated
+''';
+    final config = ProtectorConfig.fromYamlString(yaml);
+    expect(
+      config.protection.generatedPaths,
+      equals(['flutter_scene_generated', 'build/generated']),
+    );
+  });
+
+  test('rejects reserved or escaping generated paths', () {
+    for (final path in [
+      'lib/generated',
+      'metadata/generated',
+      'kernel/flutter',
+      '../outside',
+      '/tmp/outside',
+      r'foo\bar',
+      'foo//bar',
+    ]) {
+      final yaml =
+          '''
+name: test_sdk
+protection:
+  generated_paths:
+    - '$path'
+''';
+      expect(
+        () => ProtectorConfig.fromYamlString(yaml),
+        throwsFormatException,
+        reason: 'Expected generated path "$path" to be rejected',
+      );
+    }
+  });
+
+  test('rejects non-list generated_paths', () {
+    const yaml = '''
+name: test_sdk
+protection:
+  generated_paths: flutter_scene_generated
+''';
+    expect(() => ProtectorConfig.fromYamlString(yaml), throwsFormatException);
+  });
+
   test('parses licensing configuration', () {
     const yaml = '''
 name: test_sdk

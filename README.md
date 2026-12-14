@@ -108,9 +108,24 @@ Dart SDK Protector adheres strictly to intellectual honesty regarding security:
 The toolchain is implemented and verified:
 
 - `dart analyze`: clean
-- `dart test`: 59 core tests passing
+- `dart test`: 81 tests passing
 - licensing example: 3 tests passing
 - protected AOT kernel and `gen_snapshot` proof completed
+- protected two-package iOS app installed and run on a physical iPhone
+  (`prism_vto` + `prism_vto_engine`: camera, tracking, 3D overlay)
+
+### Recent hardening
+
+- `protection.generated_paths` lets a package declare build-hook outputs
+  (for example `flutter_scene_generated/`). Declared roots are recorded in the
+  manifest and checksum metadata, excluded from strict verification, and
+  checked for manifest/checksum agreement. See
+  [docs/protection.md](./docs/protection.md#6-build-time-generated-outputs).
+- Generated public stubs rewrite `package:*/src/*` imports to the dependency's
+  public barrel exports, following direct and transitive `export` directives
+  and honoring `show`/`hide`. Unresolved internal imports produce a build
+  warning instead of a silent fragile stub. See
+  [docs/plugin-sdks.md](./docs/plugin-sdks.md#41-public-library-rewriting).
 
 Beta 0.0.1 productization is in progress: [docs/beta-0.0.1.md](./docs/beta-0.0.1.md).
 
@@ -164,6 +179,7 @@ The written guides live in [`docs/`](./docs). Runnable examples live under [`exa
 | [Installation](./docs/installation.md) | Activate or run the CLI, PATH setup, updates |
 | [Quick start](./docs/quickstart.md) | Vendor and consumer setup commands |
 | [Configuration](./docs/configuration.md) | `protector.yaml` reference |
+| [Protection notes](./docs/protection.md) | Kernel contents, symbol renaming, generated outputs |
 | [Publishing](./docs/publishing.md) | Preflight, signing, private registry |
 | [Consumer integration](./docs/consumer-integration.md) | `app init`, `app build`, platform wiring, debug limits |
 | [Licensing](./docs/licensing.md) | Optional license contract and reference client/server |

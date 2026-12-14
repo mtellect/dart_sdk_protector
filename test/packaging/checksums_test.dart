@@ -68,6 +68,72 @@ void main() {
       expect(record.verifyStrict(tempDir), isEmpty);
     });
 
+    test('excludes declared generated outputs from checksums', () {
+      final generated = File(
+        p.join(tempDir.path, 'flutter_scene_generated', 'metal', 'a.fmat'),
+      )..parent.createSync(recursive: true);
+      generated.writeAsStringSync('generated\n');
+
+      final record = ChecksumRecord.compute(
+        tempDir,
+        generatedPaths: const ['flutter_scene_generated'],
+      );
+
+      expect(
+        record.files.keys.any((key) => key.contains('flutter_scene_generated')),
+        isFalse,
+      );
+      expect(record.generatedPaths, equals(['flutter_scene_generated']));
+      expect(record.verifyStrict(tempDir), isEmpty);
+    });
+
+    test('strict verification still flags undeclared generated outputs', () {
+      final record = ChecksumRecord.compute(tempDir);
+      final generated = File(
+        p.join(tempDir.path, 'flutter_scene_generated', 'metal', 'a.fmat'),
+      )..parent.createSync(recursive: true);
+      generated.writeAsStringSync('generated\n');
+
+      expect(
+        record
+            .verifyStrict(tempDir)
+            .any(
+              (issue) =>
+                  issue.contains('Unrecorded file') &&
+                  issue.contains('flutter_scene_generated'),
+            ),
+        isTrue,
+      );
+    });
+
+    test('round-trips generated paths and rejects reserved roots', () {
+      final record = ChecksumRecord.compute(
+        tempDir,
+        generatedPaths: const ['gen'],
+      );
+      final checksumsFile = File(
+        p.join(tempDir.path, 'metadata', 'checksums.json'),
+      );
+      record.writeToFile(checksumsFile);
+
+      final decoded =
+          jsonDecode(checksumsFile.readAsStringSync()) as Map<String, dynamic>;
+      expect(decoded['generated_paths'], equals(['gen']));
+      expect(ChecksumRecord.fromJson(decoded).generatedPaths, equals(['gen']));
+
+      expect(
+        () => ChecksumRecord(files: const {}, generatedPaths: const ['lib']),
+        throwsFormatException,
+      );
+      expect(
+        () => ChecksumRecord.fromJson({
+          'files': <String, String>{},
+          'generated_paths': ['../escape'],
+        }),
+        throwsFormatException,
+      );
+    });
+
     test('excludes checksums.json from the record', () {
       final checksumsFile = File(
         p.join(tempDir.path, 'metadata', 'checksums.json'),

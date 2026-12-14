@@ -123,7 +123,49 @@ The build disables debug symbol and debug metadata emission. A kernel can still 
 
 ---
 
-## 6. Recommended Next Steps
+## 6. Build-Time Generated Outputs
+
+Some dependencies generate files inside the package directory during a
+consumer build. `flutter_scene`, for example, writes compiled material
+artifacts to `flutter_scene_generated/` from its `hook/build.dart`.
+
+Those files do not exist when the vendor package is built, so checksumming them
+is impossible. Without a declaration, the consumer's strict verification fails:
+
+```text
+ERROR: Unrecorded file:
+flutter_scene_generated/metal_desktop/material.materials...shaderbundle
+```
+
+Declare the output roots:
+
+```yaml
+protection:
+  generated_paths:
+    - flutter_scene_generated
+```
+
+The vendor build then:
+
+- records the roots in `metadata/sdk_manifest.json` (`generated_paths`),
+- records them in `metadata/checksums.json` (`generated_paths`),
+- omits them from the checksummed file list,
+- ignores them during strict verification.
+
+The verifier requires both metadata files to agree and rejects a generated
+path that is also checksummed.
+
+Paths must be package-relative POSIX paths. Absolute paths, `..` segments, and
+the reserved `lib/`, `metadata/`, and `kernel/` roots are rejected so generated
+outputs cannot hide source, API metadata, or kernel tampering.
+
+Generated outputs are intentionally not integrity-protected by the package
+checksums. They are rebuilt by the consumer's toolchain from the dependency's
+hook, and the hook itself is checksummed.
+
+---
+
+## 7. Recommended Next Steps
 
 - Add an artifact integrity signature and pin the public key in consumer verification.
 - Evaluate AOT `--obfuscate` in the consumer build shim and record the resulting obfuscation map if the vendor needs crash symbolication.

@@ -20,12 +20,10 @@ void main() {
 
     test('stubs import CameraController-like and JNI types', () async {
       final vendorRoot = _writeExternalTypesFixture(root);
-      final config = ProtectorConfig.fromYamlString(
-        '''
+      final config = ProtectorConfig.fromYamlString('''
 name: plugin_host_sdk
 entrypoint: lib/plugin_host_sdk.dart
-''',
-      );
+''');
 
       final package = await ApiAnalyzer(
         config: config,
@@ -52,10 +50,7 @@ entrypoint: lib/plugin_host_sdk.dart
       final stub = StubGenerator().generateLibraryStub(library);
       expect(stub, contains("import 'dart:async';"));
       expect(stub, contains("import 'dart:typed_data';"));
-      expect(
-        stub,
-        contains("import 'package:camera_like/camera_like.dart';"),
-      );
+      expect(stub, contains("import 'package:camera_like/camera_like.dart';"));
       expect(stub, contains("import 'package:jni_like/jni_like.dart';"));
       expect(
         stub,
@@ -71,6 +66,43 @@ entrypoint: lib/plugin_host_sdk.dart
       expect(stub, contains('JniGeneratedType handle'));
     });
   });
+
+  test(
+    'warns when a public export covers only part of an internal import',
+    () async {
+      final tempRoot = Directory.systemTemp.createTempSync('partial_export_');
+      try {
+        final vendorRoot = _writePartialExportFixture(tempRoot);
+        final config = ProtectorConfig.fromYamlString('''
+name: partial_sdk
+entrypoint: lib/partial_sdk.dart
+''');
+
+        final package = await ApiAnalyzer(
+          config: config,
+          projectRoot: vendorRoot.path,
+        ).extractPublicApi();
+
+        final library = package.libraries.single;
+        expect(
+          library.requiredImports,
+          contains('package:leaky_like/src/impl.dart'),
+        );
+        expect(
+          package.warnings.any(
+            (warning) =>
+                warning.contains('package:leaky_like/src/impl.dart') &&
+                warning.contains('Visible') &&
+                warning.contains('Hidden'),
+          ),
+          isTrue,
+          reason: package.warnings.join('\n'),
+        );
+      } finally {
+        tempRoot.deleteSync(recursive: true);
+      }
+    },
+  );
 
   test('emits sorted dart and package imports', () {
     final stub = StubGenerator().generateLibraryStub(
@@ -99,9 +131,7 @@ entrypoint: lib/plugin_host_sdk.dart
               PublicMethod(
                 name: 'capture',
                 returnType: 'Future<Uint8List>',
-                parameters: [
-                  PublicParameter(name: 'handle', type: 'JObject'),
-                ],
+                parameters: [PublicParameter(name: 'handle', type: 'JObject')],
               ),
             ],
           ),
@@ -116,7 +146,10 @@ entrypoint: lib/plugin_host_sdk.dart
     );
 
     expect(stub, contains("import 'dart:async';"));
-    expect(stub.indexOf("import 'dart:async';"), lessThan(stub.indexOf("import 'dart:typed_data';")));
+    expect(
+      stub.indexOf("import 'dart:async';"),
+      lessThan(stub.indexOf("import 'dart:typed_data';")),
+    );
     expect(
       stub.indexOf("import 'dart:typed_data';"),
       lessThan(stub.indexOf("import 'package:camera/camera.dart';")),
@@ -139,6 +172,11 @@ environment:
 ''');
   Directory(p.join(cameraLike.path, 'lib')).createSync();
   File(p.join(cameraLike.path, 'lib', 'camera_like.dart')).writeAsStringSync('''
+export 'src/camera_controller.dart';
+''');
+  File(p.join(cameraLike.path, 'lib', 'src', 'camera_controller.dart'))
+    ..parent.createSync(recursive: true)
+    ..writeAsStringSync('''
 class CameraController {
   void start() {}
 }
@@ -194,15 +232,65 @@ class SecureCamera {
 }
 ''');
 
-  final pubGet = Process.runSync(
-    'dart',
-    ['pub', 'get'],
-    workingDirectory: vendor.path,
-  );
+  final pubGet = Process.runSync('dart', [
+    'pub',
+    'get',
+  ], workingDirectory: vendor.path);
   if (pubGet.exitCode != 0) {
-    fail(
-      'dart pub get failed in fixture:\n${pubGet.stdout}\n${pubGet.stderr}',
-    );
+    fail('dart pub get failed in fixture:\n${pubGet.stdout}\n${pubGet.stderr}');
+  }
+  return vendor;
+}
+
+Directory _writePartialExportFixture(Directory root) {
+  final leaky = Directory(p.join(root.path, 'leaky_like'))..createSync();
+  File(p.join(leaky.path, 'pubspec.yaml')).writeAsStringSync('''
+name: leaky_like
+version: 1.0.0
+publish_to: none
+environment:
+  sdk: '>=3.14.0 <4.0.0'
+''');
+  File(p.join(leaky.path, 'lib', 'leaky_like.dart'))
+    ..parent.createSync(recursive: true)
+    ..writeAsStringSync("export 'src/impl.dart' show Visible;\n");
+  File(p.join(leaky.path, 'lib', 'src', 'impl.dart'))
+    ..parent.createSync(recursive: true)
+    ..writeAsStringSync('''
+class Visible {}
+class Hidden {}
+''');
+
+  final vendor = Directory(p.join(root.path, 'partial_vendor'))..createSync();
+  File(p.join(vendor.path, 'pubspec.yaml')).writeAsStringSync('''
+name: partial_sdk
+version: 1.0.0
+publish_to: none
+environment:
+  sdk: '>=3.14.0 <4.0.0'
+dependencies:
+  leaky_like:
+    path: ../leaky_like
+''');
+  File(p.join(vendor.path, 'lib', 'partial_sdk.dart'))
+    ..parent.createSync(recursive: true)
+    ..writeAsStringSync('''
+import 'package:leaky_like/src/impl.dart';
+
+class UsesBoth {
+  UsesBoth(this.visible, this.hidden);
+
+  final Visible visible;
+  final Hidden hidden;
+}
+''');
+
+  final pubGet = Process.runSync('dart', [
+    'pub',
+    'get',
+  ], workingDirectory: vendor.path);
+  if (pubGet.exitCode != 0) {
+    fail('dart pub get failed in fixture:\n${pubGet.stdout}\n${pubGet.stderr}');
   }
   return vendor;
 }

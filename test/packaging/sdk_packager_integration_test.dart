@@ -39,7 +39,12 @@ void main() {
       final tempDir = Directory.systemTemp.createTempSync('sdk_packager_test_');
       try {
         final baseConfig = ProtectorConfig.fromFile(configFile);
-        final config = baseConfig.copyWith(output: tempDir.path);
+        final config = baseConfig.copyWith(
+          output: tempDir.path,
+          protection: baseConfig.protection.copyWith(
+            generatedPaths: const ['generated_outputs'],
+          ),
+        );
 
         final packager = SdkPackager(
           config: config,
@@ -51,6 +56,7 @@ void main() {
 
         expect(result.manifest.name, equals('my_sdk'));
         expect(result.manifest.targets, equals(['flutter']));
+        expect(result.manifest.generatedPaths, equals(['generated_outputs']));
         expect(result.compileResult.kernelFile.existsSync(), isTrue);
         expect(
           Directory(p.join(result.distDirectory.path, 'lib', 'src'))
@@ -58,11 +64,27 @@ void main() {
           isFalse,
         );
 
+        // Simulate a dependency hook writing build outputs after packaging.
+        final generatedFile = File(
+          p.join(
+            result.distDirectory.path,
+            'generated_outputs',
+            'hook',
+            'output.bin',
+          ),
+        )..parent.createSync(recursive: true);
+        generatedFile.writeAsBytesSync([1, 2, 3]);
+
         final verification = await PackageVerifier().verify(
           packageDirectory: result.distDirectory,
           expectedTarget: 'flutter',
+          strict: true,
         );
-        expect(verification.hasErrors, isFalse);
+        expect(
+          verification.hasErrors,
+          isFalse,
+          reason: verification.issues.join('\n'),
+        );
       } finally {
         tempDir.deleteSync(recursive: true);
       }
